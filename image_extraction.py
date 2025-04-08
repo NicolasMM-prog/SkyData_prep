@@ -1,6 +1,7 @@
 import os
 import cv2
 import random
+from datetime import datetime 
 from tqdm import tqdm
 from pathlib import Path
 from multiprocessing import Pool, cpu_count
@@ -11,13 +12,41 @@ ROOT_OUTPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_
 FRAME_SIZE = (896, 896)                            
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_WORKERS = max(cpu_count() - 1, 1)
+EXPECTED_HOURS = [f"{h:02d}" for h in range(5, 20)]  # 05 to 19
+EXPECTED_MINUTES = [f"{m:02d}.mp4" for m in range(60)]  # 00.mp4 to 59.mp4
 
+### HELPER FUNCTIONS ### 
 
- #### SANITY CHECKS AND ERROR LOGGING #####
+def get_expected_hours_for_date(date_str: str) -> list[str]:
+    """
+    Returns the list of expected hour strings (e.g., ['05', ..., '19']) 
+    based on the date. Format: 'YYYYMMDD'.
+    """
+    date = datetime.strptime(date_str, "%Y%m%d")
+
+    # Summer hours: May to August, 05-08
+    # Winter hours: September to March, 09-04
+    if 5 <= date.month <= 8:
+        return [f"{h:02d}" for h in range(5, 20)]  # h is variable being formatted, : introduces formatting specification, 0 means fill with zeros
+                                                   #  2 means total width should be 2 characters, d is treat variable as a decimal
+    else:
+        return [f"{h:02d}" for h in range(7, 18)]  
+    
+def get_unique_basename(rel_video_path: Path) -> str:
+    """
+    Get unique base name like YYYYMMDD_HH_MM (without extension)
+    """
+    date = rel_video_path.parts[0]
+    hour = rel_video_path.parts[1]
+    minute = rel_video_path.stem.zfill(2)
+    return f"{date}_{hour}_{minute}"
+    
+    
+#### SANITY CHECKS AND ERROR LOGGING #####
 
 def log_error(message: str):
     with open("Image_processing_errors.log","a") as log_file:
-        log_file.write(message + "\n")
+        log_file.write(message + "\n \n")
 
 def is_valid_video(total_frames) -> bool:
     return total_frames > 0 and total_frames != float("inf")
@@ -28,6 +57,35 @@ def is_valid_frame(frame) -> bool:
 def is_correct_size(image, expected_size=(896, 896)) -> bool:
     return image.shape[0] == expected_size[1] and image.shape[1] == expected_size[0]
 
+def check_video_completeness(root_input: Path):
+    """
+    Checks whether on a specific date, all recorded hours are present depending on summer/winter time aswell as all one minute video files.
+    """
+    for date_dir in sorted(root_input.iterdir()):
+        if not date_dir.is_dir() or not date_dir.name.isdigit() or len(date_dir.name) != 8:
+            log_error(f"Folder {date_dir} is not valid.")
+            continue  # Skip invalid folders
+
+        expected_hours = get_expected_hours_for_date(date_dir.name)
+
+        existing_hours = [d.name for d in date_dir.iterdir() if d.is_dir()]
+        missing_hours = sorted(set(expected_hours) - set(existing_hours))
+
+        if missing_hours:
+            log_error(f"[Missing Hours] {date_dir.name}: {', '.join(missing_hours)}")
+
+        for hour in expected_hours:
+            hour_path = date_dir / hour
+            if not hour_path.exists():
+                continue  # Already logged
+
+            existing_minutes = [f.name for f in hour_path.glob("*.mp4")]
+            missing_minutes = sorted(set(EXPECTED_MINUTES) - set(existing_minutes))
+
+            if missing_minutes:
+                log_error(f"[Missing Minutes] {date_dir.name}/{hour}: {', '.join(missing_minutes)}")
+
+
 ### IMPLEMENTATION ####
 
 def get_all_video_paths():
@@ -36,12 +94,13 @@ def get_all_video_paths():
     8-digit date folders, and under hour subfolders like '05', '06', ..., '19'.
     """
     all_videos = []
+    
 
     for root, dirs, files in os.walk(ROOT_INPUT):
         root_path = Path(root)
 
         parts = root_path.relative_to(ROOT_INPUT).parts
-        # Expecting structure like: ROOT_INPUT / date / hour
+        # Folder structure: ROOT_INPUT / date / hour
         if len(parts) != 2:
             continue
 
@@ -61,72 +120,97 @@ def get_all_video_paths():
 
 def is_done(rel_video_path: Path) -> bool:
     """
-    Check if the .done flag exists for this video, indicating it was processed.
+    Check if the .done flag exists for this video based on unique name, indicating it was processed.
     """
-    done_file = ROOT_OUTPUT / rel_video_path.with_suffix(".done")
+    base_name = get_unique_basename(rel_video_path)
+    done_file = ROOT_OUTPUT / rel_video_path.parts[0] / rel_video_path.parts[1] / f"{base_name}.done"
     return done_file.exists()
 
 def mark_as_done(rel_video_path: Path):
     """
     Create a .done flag file to mark a video as processed.
     """
-    done_file = ROOT_OUTPUT / rel_video_path.with_suffix(".done")
+    base_name = get_unique_basename(rel_video_path)
+    done_file = ROOT_OUTPUT / rel_video_path.parts[0] / rel_video_path.parts[1] / f"{base_name}.done"
     done_file.parent.mkdir(parents=True, exist_ok=True)
-    done_file.touch()
 
 def process_video(rel_video_path: Path) -> str:
     """
-    Process a single video: extract a random frame, downsample, save as JPG,
-    and mark it as done.
+    Input: Path object rel_video_path 
+
+    Process a single video: extract a random frame, downsample, save as JPG
+    with a unique filename (YYYYMMDD_HH_MM.jpg), and mark it as done.
     """
 
     if is_done(rel_video_path):
         return "skipped"
 
     input_path = ROOT_INPUT / rel_video_path
-    output_image_path = ROOT_OUTPUT / rel_video_path.with_suffix(".jpg")
-    output_image_path.parent.mkdir(parents=True, exist_ok=True)
+    
 
     try:
+        date = rel_video_path.parts[0]      # e.g. '20210215'
+        hour = rel_video_path.parts[1]      # e.g. '08'
+        minute = rel_video_path.stem.zfill(2)   # e.g. '01' from '01.mp4'
+
+        #unique filename: 20210215_08_01.jpg
+
+        unique_filename = f"{date}_{hour}_{minute}.jpg"
+
+        output_image_path = ROOT_OUTPUT / date / hour / minute / unique_filename
+        output_image_path.parent.mkdir(parents=True, exist_ok=True)
+
         cap = cv2.VideoCapture(str(input_path))
 
         if not cap.isOpened():
-            log_error(f"Failed on reading video.")
+            log_error(f"Failed on reading video: {input_path}.")
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+
 
         if not is_valid_video(total_frames):
             cap.release()
-            log_error(f"Failed on invalid video: no frames in video or total frames is float")
+            log_error(f"Failed on invalid video: {input_path} contains no frames in video or total frames is float")
+            return f"invalid video at {input_path}"
 
         # Choose a random frame index
-        rand_frame = random.randint(0, total_frames - 1)
+        rand_frame = random.randint(1, total_frames - 2)
         cap.set(cv2.CAP_PROP_POS_FRAMES, rand_frame)
 
         ret, frame = cap.read() # ret = boolean that returns true if the frame is available 
                                 # frame = image array vector captured based on the default frames per second defined
         cap.release()
 
-        if ret is None or not is_valid_frame(frame):
-            log_error(f"[Warning]Failed to read frame from {input_path}. Frame invalid or ret None.")
+        if ret is None: 
+            log_error(f"[Warning]Failed to read frame from {input_path}. ret is None.")
+            return f"ret is None for frame at {input_path}"
+        
+        elif not is_valid_frame(frame):
+            log_error(f"[Warning]Failed to read frame from {input_path}. Frame invalid.")
+            return f"Invalid frame at {input_path}"
+        
 
         # Resize using Lanczos interpolation
         resized = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
 
         if not is_correct_size(resized,FRAME_SIZE):
-            log_error(f"[Warning] Failed to resize image")
+            log_error(f"[Warning] Failed to resize image from {input_path}")
+            return f"Failed to reize image from {input_path}"
 
         cv2.imwrite(str(output_image_path), resized, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
         mark_as_done(rel_video_path)
         return "success"
 
     except Exception as e:
-        log_error(f"Failed on {e}: invalid frame or read error.")
-    
+        log_error(f"Failed on {e}: Exception Error at file {input_path}")
+        return f"Exception Error at {input_path}"
     
 
     #### MAIN ######
 
 if __name__ == "__main__":
+
+    check_video_completeness(ROOT_INPUT)
+    
     video_paths = get_all_video_paths()
 
     print(f"Found {len(video_paths)} video files.")
