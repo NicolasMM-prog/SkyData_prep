@@ -157,7 +157,8 @@ def process_video(rel_video_path: Path) -> str:
 
         unique_filename = f"{date}_{hour}_{minute}.jpg"
 
-        output_image_path = ROOT_OUTPUT / date / hour / minute / unique_filename
+        output_image_path = ROOT_OUTPUT / date / hour / unique_filename
+
         output_image_path.parent.mkdir(parents=True, exist_ok=True)
 
         cap = cv2.VideoCapture(str(input_path))
