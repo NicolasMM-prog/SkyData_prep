@@ -1,4 +1,5 @@
 import os
+import csv
 import cv2
 import random
 from datetime import datetime 
@@ -44,12 +45,13 @@ def get_unique_basename(rel_video_path: Path) -> str:
     
 #### SANITY CHECKS AND ERROR LOGGING #####
 
-def log_error(message: str):
-    with open("Image_processing_errors.log","a") as log_file:
-        log_file.write(message + "\n \n")
+def log_error(message: str, root: Path):
+    log_path = root / "Image_extraction_errors.log"
+    with log_path.open("a") as log_file:
+        log_file.write(message + "\n\n")
 
 def is_valid_video(total_frames) -> bool:
-    return total_frames > 0 and total_frames != float("inf")
+    return total_frames >= 3  # Notice that I here decide to only accept videos with more than 3 frames
 
 def is_valid_frame(frame) -> bool:
     return frame is not None and frame.size > 0
@@ -57,22 +59,29 @@ def is_valid_frame(frame) -> bool:
 def is_correct_size(image, expected_size=(896, 896)) -> bool:
     return image.shape[0] == expected_size[1] and image.shape[1] == expected_size[0]
 
-def check_video_completeness(root_input: Path):
+def check_video_completeness(root_input: Path, output_csv: Path):
     """
     Checks whether on a specific date, all recorded hours are present depending on summer/winter time aswell as all one minute video files.
     """
+
+    missing_records = []
+
     for date_dir in sorted(root_input.iterdir()):
         if not date_dir.is_dir() or not date_dir.name.isdigit() or len(date_dir.name) != 8:
-            log_error(f"Folder {date_dir} is not valid.")
+            log_error(f"Folder {date_dir} is not valid.",ROOT_OUTPUT)
             continue  # Skip invalid folders
 
         expected_hours = get_expected_hours_for_date(date_dir.name)
-
         existing_hours = [d.name for d in date_dir.iterdir() if d.is_dir()]
+
         missing_hours = sorted(set(expected_hours) - set(existing_hours))
 
+        
+
         if missing_hours:
-            log_error(f"[Missing Hours] {date_dir.name}: {', '.join(missing_hours)}")
+            log_error(f"[Missing Hours] {date_dir.name}: {', '.join(missing_hours)}",ROOT_OUTPUT)
+            for hour in missing_hours:
+                missing_records.append({"date": date_dir.name, "hour": hour, "type": "hour"})
 
         for hour in expected_hours:
             hour_path = date_dir / hour
@@ -83,7 +92,19 @@ def check_video_completeness(root_input: Path):
             missing_minutes = sorted(set(EXPECTED_MINUTES) - set(existing_minutes))
 
             if missing_minutes:
-                log_error(f"[Missing Minutes] {date_dir.name}/{hour}: {', '.join(missing_minutes)}")
+                log_error(f"[Missing Minutes] {date_dir.name}/{hour}: {', '.join(missing_minutes)}",ROOT_OUTPUT)
+                for minute in missing_minutes:
+                    missing_records.append({"date": date_dir.name, "hour": hour, "minute": minute, "type": "minute"})
+      
+        
+        # Write out the missing entries to CSV
+    if missing_records:
+        with output_csv.open("w", newline="") as csvfile:
+            fieldnames = ["date", "hour", "minute", "type"]
+            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+            writer.writeheader()
+            for entry in missing_records:
+                writer.writerow(entry)
 
 
 ### IMPLEMENTATION ####
@@ -152,25 +173,36 @@ def process_video(rel_video_path: Path) -> str:
         date = rel_video_path.parts[0]      # e.g. '20210215'
         hour = rel_video_path.parts[1]      # e.g. '08'
         minute = rel_video_path.stem.zfill(2)   # e.g. '01' from '01.mp4'
+    except Exception as e: 
+        log_error(f"Error parsing path {input_path}: {e}",ROOT_INPUT)
+        return f"path parse error for {input_path}"
 
         #unique filename: 20210215_08_01.jpg
+    
+    unique_filename = f"{date}_{hour}_{minute}.jpg"
 
-        unique_filename = f"{date}_{hour}_{minute}.jpg"
+    output_image_path = ROOT_OUTPUT / date / hour / unique_filename
 
-        output_image_path = ROOT_OUTPUT / date / hour / unique_filename
+    output_image_path.parent.mkdir(parents=True, exist_ok=True)
 
-        output_image_path.parent.mkdir(parents=True, exist_ok=True)
-
-        cap = cv2.VideoCapture(str(input_path))
+    try:
+        cap = cv2.VideoCapture(str(input_path)) 
 
         if not cap.isOpened():
-            log_error(f"Failed on reading video: {input_path}.")
-        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+            log_error(f"Failed on reading video: {input_path}.",ROOT_OUTPUT)
+
+        total_frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+
+        if total_frames in [float("inf"), -1.0]: # checks whether OpenCV returned either -1 or +infinity, both are corrupted values
+            log_error(f"OpenCV Error: corrupted float for frame at {input_path}",ROOT_INPUT)
+            return f"OpenCV Error: corrupted float for frame at {input_path}"
+
+        total_frames = int(total_frames) # cast immediately to int for processing
 
 
         if not is_valid_video(total_frames):
             cap.release()
-            log_error(f"Failed on invalid video: {input_path} contains no frames in video or total frames is float")
+            log_error(f"Failed on invalid video: {input_path} contains too few frames or is otherwise invalid",ROOT_OUTPUT)
             return f"invalid video at {input_path}"
 
         # Choose a random frame index
@@ -182,11 +214,11 @@ def process_video(rel_video_path: Path) -> str:
         cap.release()
 
         if ret is None: 
-            log_error(f"[Warning]Failed to read frame from {input_path}. ret is None.")
+            log_error(f"[Warning]Failed to read frame from {input_path}. ret is None.",ROOT_OUTPUT)
             return f"ret is None for frame at {input_path}"
         
         elif not is_valid_frame(frame):
-            log_error(f"[Warning]Failed to read frame from {input_path}. Frame invalid.")
+            log_error(f"[Warning]Failed to read frame from {input_path}. Frame invalid.",ROOT_OUTPUT)
             return f"Invalid frame at {input_path}"
         
 
@@ -194,7 +226,7 @@ def process_video(rel_video_path: Path) -> str:
         resized = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
 
         if not is_correct_size(resized,FRAME_SIZE):
-            log_error(f"[Warning] Failed to resize image from {input_path}")
+            log_error(f"[Warning] Failed to resize image from {input_path}",ROOT_OUTPUT)
             return f"Failed to reize image from {input_path}"
 
         cv2.imwrite(str(output_image_path), resized, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
@@ -202,7 +234,7 @@ def process_video(rel_video_path: Path) -> str:
         return "success"
 
     except Exception as e:
-        log_error(f"Failed on {e}: Exception Error at file {input_path}")
+        log_error(f"Failed on {e}: Exception Error at file {input_path}",ROOT_OUTPUT)
         return f"Exception Error at {input_path}"
     
 
@@ -210,8 +242,11 @@ def process_video(rel_video_path: Path) -> str:
 
 if __name__ == "__main__":
 
-    check_video_completeness(ROOT_INPUT)
-    
+    missing_data_csv = ROOT_OUTPUT / "missing_data.csv"
+    check_video_completeness(ROOT_INPUT,missing_data_csv)
+
+    print(f"Missing data CSV generated at: {missing_data_csv}")
+
     video_paths = get_all_video_paths()
 
     print(f"Found {len(video_paths)} video files.")
