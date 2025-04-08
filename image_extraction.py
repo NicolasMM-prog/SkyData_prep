@@ -16,6 +16,21 @@ NUM_WORKERS = max(cpu_count() - 1, 1)
 EXPECTED_HOURS = [f"{h:02d}" for h in range(5, 20)]  # 05 to 19
 EXPECTED_MINUTES = [f"{m:02d}.mp4" for m in range(60)]  # 00.mp4 to 59.mp4
 
+
+### TO DO ### 
+
+"""
+1. Add erroneous data to csv file to catch all frames that are missing and should not be processed when running throught dataset 
+
+2. Write code that randomly samples database of frames and passes this to LLM
+
+3. Write code that extracts cloudiness index from LLM response and links this to image, saving to csv file 
+
+4. Average cloudiness index over 15 minute intervals 
+
+5. Plot cloudiness index vs solar generation
+"""
+
 ### HELPER FUNCTIONS ### 
 
 def get_expected_hours_for_date(date_str: str) -> list[str]:
@@ -174,8 +189,8 @@ def process_video(rel_video_path: Path) -> str:
         hour = rel_video_path.parts[1]      # e.g. '08'
         minute = rel_video_path.stem.zfill(2)   # e.g. '01' from '01.mp4'
     except Exception as e: 
-        log_error(f"Error parsing path {input_path}: {e}",ROOT_INPUT)
-        return f"path parse error for {input_path}"
+        log_error(f"[Warning] Error parsing path {input_path}: {e}",ROOT_INPUT)
+        return f"[Warning] Error parsing path {input_path}"
 
         #unique filename: 20210215_08_01.jpg
     
@@ -189,21 +204,22 @@ def process_video(rel_video_path: Path) -> str:
         cap = cv2.VideoCapture(str(input_path)) 
 
         if not cap.isOpened():
-            log_error(f"Failed on reading video: {input_path}.",ROOT_OUTPUT)
+            log_error(f"[Warning] Failed on reading video: {input_path} cannot be opened",ROOT_OUTPUT)
+            return f"[Warning] Failed on reading video: {input_path} cannot be opened"
 
         total_frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
 
         if total_frames in [float("inf"), -1.0]: # checks whether OpenCV returned either -1 or +infinity, both are corrupted values
-            log_error(f"OpenCV Error: corrupted float for frame at {input_path}",ROOT_INPUT)
-            return f"OpenCV Error: corrupted float for frame at {input_path}"
+            log_error(f"[Warning] OpenCV Error: corrupted float for frame at {input_path}",ROOT_INPUT)
+            return f"[Warning] OpenCV Error: corrupted float for frame at {input_path}"
 
         total_frames = int(total_frames) # cast immediately to int for processing
 
 
         if not is_valid_video(total_frames):
             cap.release()
-            log_error(f"Failed on invalid video: {input_path} contains too few frames or is otherwise invalid",ROOT_OUTPUT)
-            return f"invalid video at {input_path}"
+            log_error(f"[Warning] Failed on invalid video: {input_path} contains too few frames or is otherwise invalid",ROOT_OUTPUT)
+            return f"[Warning] Failed on invalid video: {input_path} contains too few frames or is otherwise invalid"
 
         # Choose a random frame index
         rand_frame = random.randint(1, total_frames - 2)
@@ -214,12 +230,12 @@ def process_video(rel_video_path: Path) -> str:
         cap.release()
 
         if ret is None: 
-            log_error(f"[Warning]Failed to read frame from {input_path}. ret is None.",ROOT_OUTPUT)
-            return f"ret is None for frame at {input_path}"
+            log_error(f"[Warning] Failed to read frame from {input_path}. ret is None.",ROOT_OUTPUT)
+            return f"[Warning] Failed to read frame from {input_path}. ret is None."
         
         elif not is_valid_frame(frame):
-            log_error(f"[Warning]Failed to read frame from {input_path}. Frame invalid.",ROOT_OUTPUT)
-            return f"Invalid frame at {input_path}"
+            log_error(f"[Warning] Failed to read frame from {input_path}. Frame invalid.",ROOT_OUTPUT)
+            return f"[Warning] Failed to read frame from {input_path}. Frame invalid."
         
 
         # Resize using Lanczos interpolation
@@ -227,7 +243,7 @@ def process_video(rel_video_path: Path) -> str:
 
         if not is_correct_size(resized,FRAME_SIZE):
             log_error(f"[Warning] Failed to resize image from {input_path}",ROOT_OUTPUT)
-            return f"Failed to reize image from {input_path}"
+            return f"[Warning] Failed to resize image from {input_path}"
 
         cv2.imwrite(str(output_image_path), resized, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
         mark_as_done(rel_video_path)
@@ -242,7 +258,7 @@ def process_video(rel_video_path: Path) -> str:
 
 if __name__ == "__main__":
 
-    missing_data_csv = ROOT_OUTPUT / "missing_data.csv"
+    missing_data_csv = ROOT_OUTPUT / "missing_and_erroneous_data.csv"
     check_video_completeness(ROOT_INPUT,missing_data_csv)
 
     print(f"Missing data CSV generated at: {missing_data_csv}")
