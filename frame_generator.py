@@ -8,8 +8,8 @@ from pathlib import Path
 from multiprocessing import Pool, cpu_count
 from collections import Counter
 
-ROOT_INPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\testdata")     
-ROOT_OUTPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")       
+ROOT_INPUT = Path(r"D:\Vliet12Mpix")     
+ROOT_OUTPUT = Path(r"D:\output_frames")       
 FRAME_SIZE = (896, 896)                            
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_WORKERS = max(cpu_count() - 1, 1)
@@ -222,7 +222,7 @@ def process_video(rel_video_path: Path) -> str:
             return f"[Warning] Failed on invalid video: {input_path} contains too few frames or is otherwise invalid"
 
         # Choose a random frame index
-        rand_frame = random.randint(1, total_frames - 2)
+        rand_frame = random.randint(1, total_frames - 1)
         cap.set(cv2.CAP_PROP_POS_FRAMES, rand_frame)
 
         ret, frame = cap.read() # ret = boolean that returns true if the frame is available 

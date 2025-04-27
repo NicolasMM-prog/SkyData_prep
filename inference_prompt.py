@@ -11,6 +11,6 @@ Your answer to the image should be formatted in the following way:
 
 For example: 20190122_08_04: 65
 
-Answer ONLY THIS and NOTHING ELSE. 
+Now analyze the image you are given and rate the cloudiness for the timestamp given. Answer ONLY THIS and NOTHING ELSE. 
 
 """
