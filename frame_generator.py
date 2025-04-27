@@ -2,17 +2,18 @@ import os
 import csv
 import cv2
 import random
+import numpy as np
 from datetime import datetime 
 from tqdm import tqdm
 from pathlib import Path
 from multiprocessing import Pool, cpu_count
 from collections import Counter
 
-ROOT_INPUT = Path(r"D:\Vliet12Mpix")     
-ROOT_OUTPUT = Path(r"D:\output_frames")       
+ROOT_INPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\testdata")     
+ROOT_OUTPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")       
 FRAME_SIZE = (896, 896)                            
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
-NUM_WORKERS = max(cpu_count() - 1, 1)
+NUM_WORKERS = max(1, 1)
 EXPECTED_HOURS = [f"{h:02d}" for h in range(5, 20)]  # 05 to 19
 EXPECTED_MINUTES = [f"{m:02d}.mp4" for m in range(60)]  # 00.mp4 to 59.mp4
 
@@ -20,7 +21,7 @@ EXPECTED_MINUTES = [f"{m:02d}.mp4" for m in range(60)]  # 00.mp4 to 59.mp4
 ### TO DO ### 
 
 """
-1. Add erroneous data to csv file to catch all frames that are missing and should not be processed when running throught dataset 
+1. Add erroneous data to csv file to catch all frames that are missing and should not be processed when running throught dataset  + Extract greyscale frames and save to csv file
 
 2. Write code that randomly samples database of frames and passes this to LLM
 
@@ -32,6 +33,16 @@ EXPECTED_MINUTES = [f"{m:02d}.mp4" for m in range(60)]  # 00.mp4 to 59.mp4
 """
 
 ### HELPER FUNCTIONS ### 
+
+def remove_empty_folders(root: Path):
+    """
+    Recursively remove empty folders under the given root.
+    """
+    for dirpath, dirnames, filenames in os.walk(root, topdown=False):
+        path = Path(dirpath)
+        # Remove folder if it contains no files and no subfolders
+        if not any(path.iterdir()):
+            path.rmdir()
 
 def get_expected_hours_for_date(date_str: str) -> list[str]:
     """
@@ -49,6 +60,8 @@ def get_expected_hours_for_date(date_str: str) -> list[str]:
         return [f"{h:02d}" for h in range(7, 18)]  
     
 def get_unique_basename(rel_video_path: Path) -> str:
+
+
     """
     Get unique base name like YYYYMMDD_HH_MM (without extension)
     """
@@ -72,11 +85,20 @@ def is_valid_frame(frame) -> bool:
     return frame is not None and frame.size > 0
 
 def is_correct_size(image, expected_size=(896, 896)) -> bool:
-    return image.shape[0] == expected_size[1] and image.shape[1] == expected_size[0]
+    return image.shape[0] == expected_size[0] and image.shape[1] == expected_size[1]
+
+def is_greyscale(image) -> bool:
+    """
+    Check if an image is greyscale by verifying if all three color channels are identical.
+    """
+    if len(image.shape) < 3 or image.shape[2] != 3: # check if image is 3D and has 3 channels (Third dimension are colour channelsRGB)
+        return True  
+    return (image[..., 0] == image[..., 1]).all() and (image[..., 1] == image[..., 2]).all()
 
 def check_video_completeness(root_input: Path, output_csv: Path):
     """
     Checks whether on a specific date, all recorded hours are present depending on summer/winter time aswell as all one minute video files.
+    Logs only the missing minutes, missing hours are implicitly logged if all minutes are missing.
     """
 
     missing_records = []
@@ -89,38 +111,40 @@ def check_video_completeness(root_input: Path, output_csv: Path):
         expected_hours = get_expected_hours_for_date(date_dir.name)
         existing_hours = [d.name for d in date_dir.iterdir() if d.is_dir()]
 
-        missing_hours = sorted(set(expected_hours) - set(existing_hours))
-
         
-
-        if missing_hours:
-            log_error(f"[Missing Hours] {date_dir.name}: {', '.join(missing_hours)}",ROOT_OUTPUT)
-            for hour in missing_hours:
-                missing_records.append({"date": date_dir.name, "hour": hour, "type": "hour"})
-
+        # Check for missing minute files in existing hours
         for hour in expected_hours:
             hour_path = date_dir / hour
-            if not hour_path.exists():
-                continue  # Already logged
+            if hour_path.exists() and hour_path.is_dir():
+                existing_minutes = [f.name for f in hour_path.glob("*.mp4")]
+            else:
+                existing_minutes = [] # No minutes if hour folder doesn't exist
 
-            existing_minutes = [f.name for f in hour_path.glob("*.mp4")]
             missing_minutes = sorted(set(EXPECTED_MINUTES) - set(existing_minutes))
 
             if missing_minutes:
                 log_error(f"[Missing Minutes] {date_dir.name}/{hour}: {', '.join(missing_minutes)}",ROOT_OUTPUT)
                 for minute in missing_minutes:
-                    missing_records.append({"date": date_dir.name, "hour": hour, "minute": minute, "type": "minute"})
+                    base_name = get_unique_basename(Path(f"{date_dir.name}/{hour}/{minute}"))
+                    missing_records.append({
+                        "unique_id": base_name, 
+                        "date": date_dir.name, 
+                        "hour": hour, 
+                        "minute": minute, 
+                        "type": "missing_minute"})
       
         
-        # Write out the missing entries to CSV
+    # Write out the missing entries to CSV
     if missing_records:
         with output_csv.open("w", newline="") as csvfile:
-            fieldnames = ["date", "hour", "minute", "type"]
+            fieldnames = ["unique_id", "date", "hour", "minute", "type"]
             writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
             writer.writeheader()
             for entry in missing_records:
                 writer.writerow(entry)
 
+
+    log_error("Video completeness check completed.", ROOT_OUTPUT)
 
 ### IMPLEMENTATION ####
 
@@ -185,16 +209,15 @@ def process_video(rel_video_path: Path) -> str:
     
 
     try:
-        date = rel_video_path.parts[0]      # e.g. '20210215'
-        hour = rel_video_path.parts[1]      # e.g. '08'
-        minute = rel_video_path.stem.zfill(2)   # e.g. '01' from '01.mp4'
+        base_name = get_unique_basename(rel_video_path) # YYYYMMDD_HH_MM
+        date, hour, minute = base_name.split("_") # YYYYMMDD_HH_MM -> YYYYMMDD, HH, MM
     except Exception as e: 
         log_error(f"[Warning] Error parsing path {input_path}: {e}",ROOT_INPUT)
         return f"[Warning] Error parsing path {input_path}"
 
         #unique filename: 20210215_08_01.jpg
     
-    unique_filename = f"{date}_{hour}_{minute}.jpg"
+    unique_filename = f"{base_name}.jpg"
 
     output_image_path = ROOT_OUTPUT / date / hour / unique_filename
 
@@ -215,7 +238,7 @@ def process_video(rel_video_path: Path) -> str:
 
         total_frames = int(total_frames) # cast immediately to int for processing
 
-
+        # Check if the video has a valid number of frames
         if not is_valid_video(total_frames):
             cap.release()
             log_error(f"[Warning] Failed on invalid video: {input_path} contains too few frames or is otherwise invalid",ROOT_OUTPUT)
@@ -228,23 +251,36 @@ def process_video(rel_video_path: Path) -> str:
         ret, frame = cap.read() # ret = boolean that returns true if the frame is available 
                                 # frame = image array vector captured based on the default frames per second defined
         cap.release()
-
+        
+        # Check if the frame was read correctly
         if ret is None: 
             log_error(f"[Warning] Failed to read frame from {input_path}. ret is None.",ROOT_OUTPUT)
             return f"[Warning] Failed to read frame from {input_path}. ret is None."
         
+        # Check if the frame is valid        
         elif not is_valid_frame(frame):
             log_error(f"[Warning] Failed to read frame from {input_path}. Frame invalid.",ROOT_OUTPUT)
             return f"[Warning] Failed to read frame from {input_path}. Frame invalid."
         
+        # Check if the frame is greyscale
+        if is_greyscale(frame):
+            log_error(f"[Warning] Greyscale frame detected in {input_path}.", ROOT_OUTPUT)
+            with (ROOT_OUTPUT / "missing_and_erroneous_data.csv").open("a", newline="") as csvfile:
+                writer = csv.writer(csvfile)
+                writer.writerow([base_name, date, hour, minute, "greyscale"])
+            return f"[Warning] Greyscale frame detected in {input_path}."
+
+
 
         # Resize using Lanczos interpolation
         resized = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
 
+        #Check if the resized image is of the correct size
         if not is_correct_size(resized,FRAME_SIZE):
             log_error(f"[Warning] Failed to resize image from {input_path}",ROOT_OUTPUT)
             return f"[Warning] Failed to resize image from {input_path}"
 
+        # Save the image as JPG with quality 95
         cv2.imwrite(str(output_image_path), resized, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
         mark_as_done(rel_video_path)
         return "success"
@@ -282,3 +318,7 @@ if __name__ == "__main__":
     print("\nSummary:")
     for status, count in summary.items():
         print(f"{status}: {count}")
+
+    # Cleanup: remove empty folders in the output directory
+    remove_empty_folders(ROOT_OUTPUT)
+    print("Empty folders removed from output directory.")

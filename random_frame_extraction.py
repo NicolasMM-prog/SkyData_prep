@@ -26,6 +26,11 @@ def log_error(message: str, output_root: Path):
         log_file.write(message + "\n\n")
 
 
+
+
+
+#### ONLY EXTRACTING IMAGES FROM THE DATABASE THAT ARE VALID - CROSS CHECK WITH missing_and_erroneous_data file ####
+
 def get_all_image_paths(db_root: Path) -> list:
 
     """
