@@ -48,16 +48,30 @@ def get_expected_hours_for_date(date_str: str) -> list[str]:
     """
     Returns the list of expected hour strings (e.g., ['05', ..., '19']) 
     based on the date. Format: 'YYYYMMDD'.
+    Belgium DST: last Sunday of March to last Sunday of October (inclusive start, exclusive end)
+    Summer: 05-19, Winter: 07-17
     """
-    date = datetime.strptime(date_str, "%Y%m%d")
+    from datetime import datetime, timedelta
 
-    # Summer hours: May to August, 05-08
-    # Winter hours: September to March, 09-04
-    if 5 <= date.month <= 8:
-        return [f"{h:02d}" for h in range(5, 20)]  # h is variable being formatted, : introduces formatting specification, 0 means fill with zeros
-                                                   #  2 means total width should be 2 characters, d is treat variable as a decimal
+    def last_sunday(year, month):
+        # Find the last day of the month
+        last_day = datetime(year, month + 1, 1) - timedelta(days=1) if month < 12 else datetime(year, 12, 31)
+        # Subtract days to get to Sunday
+        return last_day - timedelta(days=last_day.weekday() + 1 if last_day.weekday() != 6 else 0)
+
+    date = datetime.strptime(date_str, "%Y%m%d")
+    year = date.year
+
+    # Calculate last Sundays
+    last_sunday_march = last_sunday(year, 3)
+    last_sunday_october = last_sunday(year, 10)
+
+    if last_sunday_march <= date < last_sunday_october:
+        # Summer time: last Sunday of March to last Sunday of October
+        return [f"{h:02d}" for h in range(5, 20)]  # 05 to 19
     else:
-        return [f"{h:02d}" for h in range(7, 18)]  
+        # Winter time: last Sunday of October to last Sunday of March
+        return [f"{h:02d}" for h in range(7, 18)]  # 07 to 17
     
 def get_unique_basename(rel_video_path: Path) -> str:
 
@@ -108,9 +122,8 @@ def check_video_completeness(root_input: Path, output_csv: Path):
             log_error(f"Folder {date_dir} is not valid.",ROOT_OUTPUT)
             continue  # Skip invalid folders
 
+        
         expected_hours = get_expected_hours_for_date(date_dir.name)
-        existing_hours = [d.name for d in date_dir.iterdir() if d.is_dir()]
-
         
         # Check for missing minute files in existing hours
         for hour in expected_hours:
@@ -118,7 +131,7 @@ def check_video_completeness(root_input: Path, output_csv: Path):
             if hour_path.exists() and hour_path.is_dir():
                 existing_minutes = [f.name for f in hour_path.glob("*.mp4")]
             else:
-                existing_minutes = [] # No minutes if hour folder doesn't exist
+                existing_minutes = []  # If hour folder doesn't exist, all minutes are missing
 
             missing_minutes = sorted(set(EXPECTED_MINUTES) - set(existing_minutes))
 
