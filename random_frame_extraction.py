@@ -12,21 +12,22 @@ start ollama / llm running framework --> load model in framework
 import random
 import csv
 import re
+import threading 
 from ollama import chat
 from ollama import ChatResponse
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
+
+MAX_WORKERS = 8  # Adjust based on HPC CPU and Ollama server capabilities
 
 def log_error(message: str, output_root: Path):
     """
     Log an error message to a centralized log file.
     """
     error_log_path = output_root / "Image_processing_errors.log"
-    with error_log_path.open("a") as log_file:
+    with threading.Lock(), error_log_path.open("a") as log_file:
         log_file.write(message + "\n\n")
-
-
-
 
 
 #### ONLY EXTRACTING IMAGES FROM THE DATABASE THAT ARE VALID - CROSS CHECK WITH missing_and_erroneous_data file ####
@@ -91,66 +92,67 @@ def extract_cloudiness_index(answer: str) -> float:
 # ------------------------------------
 # Main Processing function 
 # ------------------------------------
+
+def process_image(image_path, output_root):
+    """
+    Process a single image: prompt LLM and extract cloudiness index.
+    Returns a dict for CSV writing.
+    """
+    try:
+        unique_id = image_path.stem
+    except Exception as e:
+        log_error(f"Failed to extract unique_id from path: {image_path} | Error: {e}", output_root)
+        unique_id = "Unknown"
+
+    try:
+        answer = prompt_llm_with_image(image_path)
+    except Exception as e:
+        answer = ""
+        log_error(f"Error prompting LLM for {image_path}: {e}", output_root)
+
+    cloudiness_index = extract_cloudiness_index(answer)
+    if cloudiness_index is None:
+        cloudiness_index = "N/A"
+        log_error(f"Failed to extract cloudiness index from LLM answer for {image_path}. Answer was: {answer}", output_root)
+
+    return {
+        "unique_id": unique_id,
+        "cloudiness_index": cloudiness_index,
+        "image_path": str(image_path)
+    }
+
     
 def main(): 
-
-    db_root = db_root = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")
-    output_root = db_root.parent # log file is written to Data folder
-    output_csv = output_root/ "cloudiness_results.csv"
+    db_root = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")
+    output_root = db_root.parent
+    output_csv = output_root / "cloudiness_results.csv"
 
     image_paths = get_all_image_paths(db_root)
-
     if not image_paths:
-        log_error(f"Error: Cannot find images at location {db_root} .",output_root)
+        log_error(f"Error: Cannot find images at location {db_root} .", output_root)
         print(f"Cannot find images at location {db_root}")
         return
 
-    csv_exists = output_csv.exists()
-
-    with output_csv.open("a", newline = "") as csvfile:
-        fieldnames = ["unique_id","cloudiness_index","image_path"]
-        writer = csv.Dictwriter(csvfile,fieldnames = fieldnames)
-
-        if not csv_exists:
-            writer.writeheader() # writes the first row with the column names into the csv file 
-
-    #shuffle list of images randomly
-
     random.shuffle(image_paths)
+    csv_exists = output_csv.exists()
+    csv_lock = threading.Lock()
 
-    for image_path in image_paths: 
+    with output_csv.open("a", newline="") as csvfile:
+        fieldnames = ["unique_id", "cloudiness_index", "image_path"]
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+        if not csv_exists:
+            writer.writeheader()
 
-        # Extract date from the folder structure
-        # Assuming structure is: ROOT/YYYYMMDD/HH/unique_filename.jpg
-        try: 
-            unique_id = image_path.stem # path stem = unique_filename
+        def thread_worker(image_path):
+            result = process_image(image_path, output_root)
+            with csv_lock:
+                writer.writerow(result)
+            print(f"Processed {result['image_path']} | Unique ID: {result['unique_id']} | Cloudiness: {result['cloudiness_index']}")
+            return result
 
-        except Exception as e:
-            answer = "Unknown image id"
-            log_error(f"Failed to extract unique_id from path: {image_path} | Error: {e}", output_root)
-            print(f"Failed to extract unique id from path:{image_path}")
-
-        try: 
-            answer = prompt_llm_with_image(image_path)
-        except Exception as e: 
-            answer = ""
-            log_error(f"Error prompting LLM for {image_path}: {e}", output_root)
-        
-        # Extract cloudiness
-        cloudiness_index = extract_cloudiness_index(answer)
-        if cloudiness_index is None:
-            cloudiness_index = "N/A"
-            log_error(f"Failed to extract cloudiness index from LLM answer for {image_path}. Answer was: {answer}", output_root)
-
-        # Write to CSV
-        writer.writerow({
-            "unique_id": unique_id,
-            "cloudiness_index": cloudiness_index,
-            "image_path": str(image_path)
-        })
-        
-        print(f"Processed {image_path} | Unique ID: {unique_id} | Cloudiness: {cloudiness_index}")
-
+        # Adjust max_workers as needed for your hardware and Ollama server
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+            list(executor.map(thread_worker, image_paths))
 
 if __name__ == "__main__":
     main()
