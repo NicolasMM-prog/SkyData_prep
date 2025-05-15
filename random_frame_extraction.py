@@ -10,24 +10,35 @@ start ollama / llm running framework --> load model in framework
 """  
 
 import random
+import sqlite3
 import csv
 import re
+import time 
 import threading 
+
+from tqdm import tqdm
 from ollama import chat
 from ollama import ChatResponse
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 
+MODEL_NAME = "gemma3"
 MAX_WORKERS = 8  # Adjust based on HPC CPU and Ollama server capabilities
+RETRY_ATTEMPTS = 3
+CSV_WRITE_BATCH_SIZE = 100
+
 
 def log_error(message: str, output_root: Path):
     """
     Log an error message to a centralized log file.
     """
-    error_log_path = output_root / "Image_processing_errors.log"
+    error_log_path = output_root / f"{MODEL_NAME}_image_processing_errors.log"
     with threading.Lock(), error_log_path.open("a") as log_file:
         log_file.write(message + "\n\n")
+
+
+ERROR_LOG_LOCK = threading.Lock()
 
 
 #### ONLY EXTRACTING IMAGES FROM THE DATABASE THAT ARE VALID - CROSS CHECK WITH missing_and_erroneous_data file ####
@@ -41,42 +52,59 @@ def get_all_image_paths(db_root: Path) -> list:
     return list(db_root.rglob("*.jpg"))
 
 
-def prompt_llm_with_image(image_path: Path) -> str:
+def prompt_llm_with_image(image_path: Path, output_root: Path) -> str:
     """
     Prompt LLM on VSC with a given image and return the answer 
     """
 
-    prompt = """ 
-    
-    You are a weather analysis expert that can judge the weather conditions on a certain day based on sky camera footage. 
-    For this reason, you are tasked with judging the cloudiness of the sky on a certain day by giving a cloudiness index to images of the sky of a certain point in time. 
-    These images were taken with a fisheye lens looking upwards to the sky, capturing as much of the sky as possible.
-    The pictures you are given are JPG images with a unique filename (YYYYMMDD_HH_MM.jpg) that correspond to the exact year, date, hour and minute the frame was taken
-    (e.g. 20190122_08_04 corresponds to a picture taken on 22/01/2019 at time 08:04).
-    Your answer to the image should be formatted in the following way: 
+    prompt = f"""
+        You are a weather analysis expert specializing in judging the cloudiness of the sky based on fisheye sky camera footage. 
+        Your task is to determine the cloudiness index (a whole number between 0 and 100) for each image. 
 
-    "FILENAME_OF_PICTURE": "CLOUDINESS INDEX" 
+        The images are JPG files taken with a fisheye lens pointing upwards. 
+        The filename format is: YYYYMMDD_HH_MM.jpg, where:
+        - YYYYMMDD is the date (e.g., 20190122 for January 22, 2019).
+        - HH_MM is the time in 24-hour format (e.g., 08_04 for 8:04 AM).
 
-    For example: 20190122_08_04: 65
+        Your response format must be:
+        "FILENAME_OF_PICTURE": CLOUDINESS_INDEX
 
-    Now analyze the image you are given and rate the cloudiness for the timestamp given. Answer ONLY THIS and NOTHING ELSE.
+        For example:
+        20190122_08_04: 65
 
+        Important:
+        - If you are unsure about the cloudiness index, respond with: "FILENAME_OF_PICTURE": "N/A"
+        - Do not add any extra text or explanation.
+
+        Now, analyze the image with the filename {image_path.name} and respond strictly in the format specified.
     """
 
-    response = chat(
-        model="gemma3",  
-        messages=[{
-            "role": "user",
-            "content": prompt,
-            "images": [str(image_path)]
-        }]
-    )
-    return response.message.content
+    for attempt in range(RETRY_ATTEMPTS):
+        try:
+            # Call the LLM with the image
+            response = chat(
+                model=MODEL_NAME,  
+                messages=
+                [{
+                    "role": "user",
+                    "content": prompt,
+                    "images": [str(image_path)]
+                }]
+            )
+            return response.message.content
+        
+        except Exception as e:
+            if attempt < RETRY_ATTEMPTS - 1:
+                time.sleep(2 ** attempt)  # Exponential backoff
+            else:
+                log_error(f"Failed to get response from LLM for {image_path}: {e}", output_root)
+                return None
 
 
 
 
-def extract_cloudiness_index(answer: str) -> float:
+
+def extract_cloudiness_index(answer: str, image_path: Path, output_root: Path) -> float:
     """
     Extract a number between 0 and 100 from the answer text.
     Returns None if no valid number is found.
@@ -86,14 +114,14 @@ def extract_cloudiness_index(answer: str) -> float:
         try:
             return float(match.group(1))
         except ValueError:
-            return None
+            log_error(f"Failed to convert extracted cloudiness index of image at {image_path} to float: {match.group(1)}", output_root)
     return None
 
 # ------------------------------------
 # Main Processing function 
 # ------------------------------------
 
-def process_image(image_path, output_root):
+def process_image(image_path: Path, output_root: Path) -> dict:
     """
     Process a single image: prompt LLM and extract cloudiness index.
     Returns a dict for CSV writing.
@@ -105,12 +133,12 @@ def process_image(image_path, output_root):
         unique_id = "Unknown"
 
     try:
-        answer = prompt_llm_with_image(image_path)
+        answer = prompt_llm_with_image(image_path,output_root)
     except Exception as e:
         answer = ""
         log_error(f"Error prompting LLM for {image_path}: {e}", output_root)
 
-    cloudiness_index = extract_cloudiness_index(answer)
+    cloudiness_index = extract_cloudiness_index(answer,image_path, output_root)
     if cloudiness_index is None:
         cloudiness_index = "N/A"
         log_error(f"Failed to extract cloudiness index from LLM answer for {image_path}. Answer was: {answer}", output_root)
@@ -125,7 +153,7 @@ def process_image(image_path, output_root):
 def main(): 
     db_root = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")
     output_root = db_root.parent
-    output_csv = output_root / "cloudiness_results.csv"
+    output_csv = output_root / f"{MODEL_NAME}_cloudiness_results.csv"
 
     image_paths = get_all_image_paths(db_root)
     if not image_paths:
@@ -134,25 +162,41 @@ def main():
         return
 
     random.shuffle(image_paths)
+
+
     csv_exists = output_csv.exists()
     csv_lock = threading.Lock()
+    
+    results_batch = []
 
     with output_csv.open("a", newline="") as csvfile:
-        fieldnames = ["unique_id", "cloudiness_index", "image_path"]
+        fieldnames = ["unique_id", "cloudiness_index"]
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         if not csv_exists:
             writer.writeheader()
 
+
+
         def thread_worker(image_path):
             result = process_image(image_path, output_root)
-            with csv_lock:
-                writer.writerow(result)
-            print(f"Processed {result['image_path']} | Unique ID: {result['unique_id']} | Cloudiness: {result['cloudiness_index']}")
+            results_batch.append(result)
+            if len(results_batch) >= CSV_WRITE_BATCH_SIZE:
+                with csv_lock:
+                    for res in results_batch:
+                        writer.writerow({'unique_id': res[0], 'cloudiness_index': res[1]})
+
+                    print(f"Processed {len(results_batch)} images | Unique ID: {result['unique_id']} | Cloudiness: {result['cloudiness_index']}")
+                    results_batch.clear()
             return result
 
         # Adjust max_workers as needed for your hardware and Ollama server
         with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-            list(executor.map(thread_worker, image_paths))
+            list(tqdm(executor.map(thread_worker, image_paths), total=len(image_paths), desc="Processing images"))
+
+        if results_batch:
+            with csv_lock:
+                for res in results_batch:
+                    writer.writerow({'unique_id': res[0], 'cloudiness_index': res[1]})
 
 if __name__ == "__main__":
     main()
