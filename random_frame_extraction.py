@@ -10,7 +10,7 @@ start ollama / llm running framework --> load model in framework
 """  
 
 import random
-import sqlite3
+import duckdb
 import csv
 import re
 import time 
@@ -20,39 +20,45 @@ from tqdm import tqdm
 from ollama import chat
 from ollama import ChatResponse
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 
 MODEL_NAME = "gemma3"
 MAX_WORKERS = 8  # Adjust based on HPC CPU and Ollama server capabilities
 RETRY_ATTEMPTS = 3
-CSV_WRITE_BATCH_SIZE = 100
 
+DB_ROOT = Path(r"/scratch/leuven/376/vsc37618")
+OUTPUT_ROOT = DB_ROOT.parent
+DB_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_cloudiness_results.duckdb"
 
-def log_error(message: str, output_root: Path):
+ERROR_LOG_LOCK = threading.Lock()
+
+def log_error(message: str):
     """
     Log an error message to a centralized log file.
     """
-    error_log_path = output_root / f"{MODEL_NAME}_image_processing_errors.log"
-    with threading.Lock(), error_log_path.open("a") as log_file:
-        log_file.write(message + "\n\n")
-
-
-ERROR_LOG_LOCK = threading.Lock()
+    error_log_path = OUTPUT_ROOT / f"{MODEL_NAME}_image_processing_errors.log"
+    with ERROR_LOG_LOCK:
+        with error_log_path.open("a") as log_file:
+            log_file.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {message}\n\n")
 
 
 #### ONLY EXTRACTING IMAGES FROM THE DATABASE THAT ARE VALID - CROSS CHECK WITH missing_and_erroneous_data file ####
 
-def get_all_image_paths(db_root: Path) -> list:
+def get_all_image_paths(db_root: Path) -> list[Path]:
 
     """
     Recursively collect all .jpg image paths from the database
 
     """
-    return list(db_root.rglob("*.jpg"))
+    print(f"Searching for images in {db_root}...")
+    paths = list(db_root.rglob("*.jpg"))
+    print(f"Found {len(paths)} images in {db_root}")
+    return paths
 
 
-def prompt_llm_with_image(image_path: Path, output_root: Path) -> str:
+def prompt_llm_with_image(image_path: Path) -> str | None:
     """
     Prompt LLM on VSC with a given image and return the answer 
     """
@@ -104,12 +110,20 @@ def prompt_llm_with_image(image_path: Path, output_root: Path) -> str:
 
 
 
-def extract_cloudiness_index(answer: str, image_path: Path, output_root: Path) -> float:
+def extract_cloudiness_index(answer: str | None, image_path: Path) -> float | None:
     """
     Extract a number between 0 and 100 from the answer text.
     Returns None if no valid number is found.
     """
-    match = re.search(r"([0-100](?:\.\d+)?)", answer)
+
+    if not answer: 
+        log_error(f"Failed to get response from LLM for {image_path}: {e}", output_root)
+        return None
+    if "N/A" in answer:
+        log_error(f"Extracted cloudiness index of image at {image_path} is N/A", output_root)
+        return None 
+    
+    match = re.search(r'\b(\d{1,2}|100)(?:\.\d+)?\b', answer)
     if match:
         try:
             return float(match.group(1))
@@ -121,10 +135,10 @@ def extract_cloudiness_index(answer: str, image_path: Path, output_root: Path) -
 # Main Processing function 
 # ------------------------------------
 
-def process_image(image_path: Path, output_root: Path) -> dict:
+def process_and_write_image_to_db(image_path: Path, db_path: Path):
     """
-    Process a single image: prompt LLM and extract cloudiness index.
-    Returns a dict for CSV writing.
+    A worked function for each thread processes one image and writes the result directly to duckDB. 
+    Each thread manages its own database connection.
     """
     try:
         unique_id = image_path.stem
@@ -133,15 +147,17 @@ def process_image(image_path: Path, output_root: Path) -> dict:
         unique_id = "Unknown"
 
     try:
-        answer = prompt_llm_with_image(image_path,output_root)
+        answer = prompt_llm_with_image(image_path)
     except Exception as e:
         answer = ""
         log_error(f"Error prompting LLM for {image_path}: {e}", output_root)
 
-    cloudiness_index = extract_cloudiness_index(answer,image_path, output_root)
+    cloudiness_index = extract_cloudiness_index(answer,image_path)
     if cloudiness_index is None:
         cloudiness_index = "N/A"
         log_error(f"Failed to extract cloudiness index from LLM answer for {image_path}. Answer was: {answer}", output_root)
+
+
 
     return {
         "unique_id": unique_id,
