@@ -1,52 +1,46 @@
-""" 
-1. Start Ollama 
-
-2. Extract random image from database of frames 
-
-start ollama / llm running framework --> load model in framework
-                                     --> iteratively get random picture from database + prompt model with picture 
-                                     --> extract cloudiness index from answer 
-                                     --> write date + cloudiness index to csv file 
-"""  
-
+import asyncio
+import aiohttp
+import base64
 import random
 import duckdb
-import csv
 import re
 import time 
-import threading 
 
-from tqdm import tqdm
-from ollama import chat
-from ollama import ChatResponse
+
+from tqdm.asyncio import tqdm
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 
 
-MODEL_NAME = "gemma3"
-MAX_WORKERS = 8  # Adjust based on HPC CPU and Ollama server capabilities
-RETRY_ATTEMPTS = 3
+# --- Configuration --- 
 
+MODEL_NAME = "gemma3"
+MAX_CONCURRENT_REQUESTS = 128 # number of simulatneous requests to the vLLM server
+RETRY_ATTEMPTS = 3
 DB_ROOT = Path(r"/scratch/leuven/376/vsc37618")
 OUTPUT_ROOT = DB_ROOT.parent
+
+# --- Global paths & vLLM Configuration ---
+
 DB_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_cloudiness_results.duckdb"
+ERROR_LOG_LOCK = asyncio.Lock()
 
-ERROR_LOG_LOCK = threading.Lock()
+VLLM_API_URL = "http://localhost:8000/v1/chat/completions"
 
-def log_error(message: str):
+# --- Utility Functions --- 
+
+async def log_error(message: str):
     """
     Log an error message to a centralized log file.
     """
     error_log_path = OUTPUT_ROOT / f"{MODEL_NAME}_image_processing_errors.log"
-    with ERROR_LOG_LOCK:
+    async with ERROR_LOG_LOCK:
         with error_log_path.open("a") as log_file:
             log_file.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {message}\n\n")
 
 
-#### ONLY EXTRACTING IMAGES FROM THE DATABASE THAT ARE VALID - CROSS CHECK WITH missing_and_erroneous_data file ####
+def get_all_image_paths(db_root: Path) -> list[Path]: # Improvement? Extracting only images from the DB that are valid - cross checking missing_and_erroneous_data file #
 
-def get_all_image_paths(db_root: Path) -> list[Path]:
 
     """
     Recursively collect all .jpg image paths from the database
@@ -57,12 +51,54 @@ def get_all_image_paths(db_root: Path) -> list[Path]:
     print(f"Found {len(paths)} images in {db_root}")
     return paths
 
-
-def prompt_llm_with_image(image_path: Path) -> str | None:
+def image_to_base64(image_path: Path) -> str:
     """
-    Prompt LLM on VSC with a given image and return the answer 
+    Convert an image file to a base64 encoded string.
+    """
+    try:
+        with image_path.open("rb") as image_file:
+            return base64.b64encode(image_file.read()).decode('utf-8')
+    except Exception as e:
+        asyncio.run(log_error(f"Failed to read image {image_path}: {e}"))
+        return ""
+    
+def extract_cloudiness_index(answer: str | None, image_path: Path) -> float | None:
+    """
+    Extract a number between 0 and 100 from the answer text.
+    Returns None if no valid number is found.
     """
 
+    if not answer: 
+        return None
+    if "N/A" in answer:
+        return None 
+    
+    match = re.search(r'\b(\d{1,2}|100)(?:\.\d+)?\b', answer)
+    if match:
+        try:
+            return float(match.group(1))
+        except (ValueError, IndexError):
+            return None
+    return None
+
+
+
+# ------------------------------------
+#  vLLM and Database Logic
+# ------------------------------------
+
+async def process_image_vllm(session: aiohttp.ClientSession, image_path: Path):
+    """
+    Async worker function that sends a single image to the vLLM server and writes the result to duckDB.
+    """
+
+
+    try:
+        base64_image = image_to_base64(image_path)
+    except Exception as e:
+        await log_error(f"Failed to read or encode image {image_path.name} | Error: {e}")
+        return 
+    
     prompt = f"""
         You are a weather analysis expert specializing in judging the cloudiness of the sky based on fisheye sky camera footage. 
         Your task is to determine the cloudiness index (a whole number between 0 and 100) for each image. 
@@ -85,134 +121,134 @@ def prompt_llm_with_image(image_path: Path) -> str | None:
         Now, analyze the image with the filename {image_path.name} and respond strictly in the format specified.
     """
 
+    json_payload = {
+        "model": "google/gemma2-27b-it", # Must match the model loaded by the server
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"}
+                    }
+                ]
+            }
+        ],
+        "max_tokens": 20,
+        "temperature": 0.0
+    }
+
+    answer_content = None 
+
+    # --- Retry logic for network errors and API issues ---
+
     for attempt in range(RETRY_ATTEMPTS):
         try:
             # Call the LLM with the image
-            response = chat(
-                model=MODEL_NAME,  
-                messages=
-                [{
-                    "role": "user",
-                    "content": prompt,
-                    "images": [str(image_path)]
-                }]
-            )
-            return response.message.content
-        
-        except Exception as e:
-            if attempt < RETRY_ATTEMPTS - 1:
-                time.sleep(2 ** attempt)  # Exponential backoff
-            else:
-                log_error(f"Failed to get response from LLM for {image_path}: {e}", output_root)
-                return None
+            async with session.post(VLLM_API_URL, json = json_payload) as response:
+                if response.status == 200:
+                    data = await response.json()
+                    answer_content = data['choices'][0]['message']['content']
+                    break
+                else:
+                    await log_error(f"API Error for {image_path}: Status {response.status}, Body {await response.text()}")
+                
+        except aiohttp.ClientError as e:
+            await log_error(f"Network error for {image_path}: {e}")
+
+        if attempt < RETRY_ATTEMPTS - 1:
+            await asyncio.sleep(2 ** attempt)        
 
 
+    # --- Process and write to DB ---
 
-
-
-def extract_cloudiness_index(answer: str | None, image_path: Path) -> float | None:
-    """
-    Extract a number between 0 and 100 from the answer text.
-    Returns None if no valid number is found.
-    """
-
-    if not answer: 
-        log_error(f"Failed to get response from LLM for {image_path}: {e}", output_root)
-        return None
-    if "N/A" in answer:
-        log_error(f"Extracted cloudiness index of image at {image_path} is N/A", output_root)
-        return None 
-    
-    match = re.search(r'\b(\d{1,2}|100)(?:\.\d+)?\b', answer)
-    if match:
-        try:
-            return float(match.group(1))
-        except ValueError:
-            log_error(f"Failed to convert extracted cloudiness index of image at {image_path} to float: {match.group(1)}", output_root)
-    return None
-
-# ------------------------------------
-# Main Processing function 
-# ------------------------------------
-
-def process_and_write_image_to_db(image_path: Path, db_path: Path):
-    """
-    A worked function for each thread processes one image and writes the result directly to duckDB. 
-    Each thread manages its own database connection.
-    """
-    try:
-        unique_id = image_path.stem
-    except Exception as e:
-        log_error(f"Failed to extract unique_id from path: {image_path} | Error: {e}", output_root)
-        unique_id = "Unknown"
-
-    try:
-        answer = prompt_llm_with_image(image_path)
-    except Exception as e:
-        answer = ""
-        log_error(f"Error prompting LLM for {image_path}: {e}", output_root)
-
-    cloudiness_index = extract_cloudiness_index(answer,image_path)
+    cloudiness_index = extract_cloudiness_index(answer_content, image_path)
     if cloudiness_index is None:
         cloudiness_index = "N/A"
-        log_error(f"Failed to extract cloudiness index from LLM answer for {image_path}. Answer was: {answer}", output_root)
+        await log_error(f"Failed to extract cloudiness index from LLM answer for {image_path.name}. Answer was: {answer_content}")
 
 
+    # Connect to the DuckDB database and write the result
 
-    return {
-        "unique_id": unique_id,
-        "cloudiness_index": cloudiness_index,
-        "image_path": str(image_path)
-    }
+    try:
+        with duckdb.connect(databse = str(DB_PATH), read_only=False) as conn:
+            unique_id = image_path.stem
+            conn.execute("""
+                INSERT INTO cloudiness_results (unique_id, cloudiness_index, image_path)
+                VALUES (?, ?, ?)
+                ON CONFLICT(unique_id) DO UPDATE SET
+                    cloudiness_index = excluded.cloudiness_index,
+                    image_path = excluded.image_path;
+            """, (unique_id, cloudiness_index, str(image_path)))
 
-    
-def main(): 
-    db_root = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")
-    output_root = db_root.parent
-    output_csv = output_root / f"{MODEL_NAME}_cloudiness_results.csv"
-
-    image_paths = get_all_image_paths(db_root)
-    if not image_paths:
-        log_error(f"Error: Cannot find images at location {db_root} .", output_root)
-        print(f"Cannot find images at location {db_root}")
+    except Exception as e:
+        await log_error(f"Database write failed for {image_path.name}: {e}")
         return
 
-    random.shuffle(image_paths)
 
 
-    csv_exists = output_csv.exists()
-    csv_lock = threading.Lock()
+
+# ------------------------------------
+#  vLLM Client Processing Function
+# ------------------------------------
     
-    results_batch = []
+async def main_vllm_client(): 
 
-    with output_csv.open("a", newline="") as csvfile:
-        fieldnames = ["unique_id", "cloudiness_index"]
-        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
-        if not csv_exists:
-            writer.writeheader()
+    """
+        Main async function to process images using a vLLM server.
+    """
+
+    # --- Database Setup ---
+
+    with duckdb.connect(database = str(DB_PATH), read_only=False) as conn:
+        # Create table if it doesn't exist
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS cloudiness_results (
+                unique_id VARCHAR PRIMARY KEY,
+                cloudiness_index FLOAT,
+                image_path VARCHAR
+            );
+        """)
+
+    processed_ids = set(row[0] for row in conn.execute("SELECT unique_id FROM cloudiness_results").fetchall())
+    print(f"Database initialized. Found {len(processed_ids)} already processed images.")
 
 
+    # --- Image Path gathering and Filtering ---
 
-        def thread_worker(image_path):
-            result = process_image(image_path, output_root)
-            results_batch.append(result)
-            if len(results_batch) >= CSV_WRITE_BATCH_SIZE:
-                with csv_lock:
-                    for res in results_batch:
-                        writer.writerow({'unique_id': res[0], 'cloudiness_index': res[1]})
+    image_paths_to_process = [ 
+        p for p in get_all_image_paths(DB_ROOT) if p.stem not in processed_ids
+    ]
 
-                    print(f"Processed {len(results_batch)} images | Unique ID: {result['unique_id']} | Cloudiness: {result['cloudiness_index']}")
-                    results_batch.clear()
-            return result
+    random.seed(42)  # Set a fixed seed for reproducibility
+    random.shuffle(image_paths_to_process)  # Shuffle the list to ensure random selection
 
-        # Adjust max_workers as needed for your hardware and Ollama server
-        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-            list(tqdm(executor.map(thread_worker, image_paths), total=len(image_paths), desc="Processing images"))
+    if not image_paths_to_process:
+        print("No new images to process.")
+        return
+    print(f"Found {len(image_paths_to_process)} images to process.")
 
-        if results_batch:
-            with csv_lock:
-                for res in results_batch:
-                    writer.writerow({'unique_id': res[0], 'cloudiness_index': res[1]})
+
+    # --- Limit concurrent requests ---
+
+    semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
+
+    async def process_image_with_semaphore(session, image_path):
+        async with semaphore:
+            return await process_image_vllm(session, image_path)
+
+    # --- Async concurrent processing ---
+
+    async with aiohttp.ClientSession() as session:
+        tasks = [process_image_with_semaphore(session, path) for path in image_paths_to_process]
+
+        # use tqdm to show progress
+
+        await tqdm.gather(*tasks, desc="Submitting requests to vLLM", total=len(image_paths_to_process))
+
+        print("Image processing completed.")
+
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main_vllm_client())
