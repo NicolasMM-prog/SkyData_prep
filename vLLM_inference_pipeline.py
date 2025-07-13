@@ -1,3 +1,20 @@
+"""
+Cloudiness Index Inference Pipeline
+
+This script processes fisheye sky images using a local vLLM server to extract
+cloudiness indices (0–100) and stores the results in a DuckDB database.
+
+- Loads unprocessed .jpg images from DB_ROOT
+- Sends images + prompt to vLLM via async HTTP (aiohttp)
+- Extracts numeric response and logs any errors
+- Stores results (image_id, cloudiness_index, path) in DuckDB
+- Uses asyncio + semaphore to limit MAX_CONCURRENT_REQUESTS
+
+Make sure vLLM server is running and model is loaded.
+"""
+
+
+
 import asyncio
 import aiohttp
 import base64
@@ -33,7 +50,7 @@ async def log_error(message: str):
     """
     Log an error message to a centralized log file.
     """
-    error_log_path = OUTPUT_ROOT / f"{MODEL_NAME}_image_processing_errors.log"
+    error_log_path = OUTPUT_ROOT / f"{MODEL_NAME}_vLLM_inference_pipeline_errors.log"
     async with ERROR_LOG_LOCK:
         with error_log_path.open("a") as log_file:
             log_file.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {message}\n\n")

@@ -88,7 +88,7 @@ def get_unique_basename(rel_video_path: Path) -> str:
 #### SANITY CHECKS AND ERROR LOGGING #####
 
 def log_error(message: str, root: Path):
-    log_path = root / "Image_extraction_errors.log"
+    log_path = root / "frame_extraction_errors.log"
     with log_path.open("a") as log_file:
         log_file.write(message + "\n\n")
 
