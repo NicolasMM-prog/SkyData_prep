@@ -31,8 +31,8 @@ from functools import partial
 
 # --- Configuration --- 
 
-MODEL_NAME = "gemma3"
-MAX_CONCURRENT_REQUESTS = 128 # number of simulatneous requests to the vLLM server
+MODEL_NAME = "Qwen2.5-VL-7B-Instruct"
+MAX_CONCURRENT_REQUESTS = 3 # number of simulatneous requests to the vLLM server
 RETRY_ATTEMPTS = 3
 DB_ROOT = Path(r"/scratch/leuven/376/vsc37618")
 OUTPUT_ROOT = DB_ROOT.parent
@@ -139,7 +139,7 @@ async def process_image_vllm(session: aiohttp.ClientSession, image_path: Path):
     """
 
     json_payload = {
-        "model": "google/gemma2-27b-it", # Must match the model loaded by the server
+        "model": "Qwen/Qwen2.5-VL-7B-Instruct", # Must match the model loaded by the server
         "messages": [
             {
                 "role": "user",
@@ -152,7 +152,7 @@ async def process_image_vllm(session: aiohttp.ClientSession, image_path: Path):
                 ]
             }
         ],
-        "max_tokens": 20,
+        "max_tokens": 25,
         "temperature": 0.0
     }
 
@@ -258,6 +258,7 @@ async def main_vllm_client():
     # --- Async concurrent processing ---
 
     async with aiohttp.ClientSession() as session:
+        test_images = image_paths_to_process[:10] # TEST FIRST WITH 10 IMAGES
         tasks = [process_image_with_semaphore(session, path) for path in image_paths_to_process]
 
         # use tqdm to show progress

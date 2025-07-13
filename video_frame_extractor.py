@@ -3,6 +3,7 @@ import csv
 import cv2
 import random
 import numpy as np
+import time 
 from datetime import datetime 
 from tqdm import tqdm
 from pathlib import Path
@@ -11,9 +12,9 @@ from collections import Counter
 
 ROOT_INPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\testdata")     
 ROOT_OUTPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")       
-FRAME_SIZE = (896, 896)                            
+FRAME_SIZE = (896, 896)  # Original size is                   
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
-NUM_WORKERS = max(1, 1)
+NUM_WORKERS = max(1, 7)
 EXPECTED_HOURS = [f"{h:02d}" for h in range(5, 20)]  # 05 to 19
 EXPECTED_MINUTES = [f"{m:02d}.mp4" for m in range(60)]  # 00.mp4 to 59.mp4
 
@@ -32,7 +33,7 @@ EXPECTED_MINUTES = [f"{m:02d}.mp4" for m in range(60)]  # 00.mp4 to 59.mp4
 5. Plot cloudiness index vs solar generation
 """
 
-### HELPER FUNCTIONS ### 
+# --- HELPER FUNCTIONS --- 
 
 def remove_empty_folders(root: Path):
     """
@@ -83,6 +84,60 @@ def get_unique_basename(rel_video_path: Path) -> str:
     hour = rel_video_path.parts[1]
     minute = rel_video_path.stem.zfill(2)
     return f"{date}_{hour}_{minute}"
+
+# --- Timing of the script execution --
+
+def process_video_with_timer(rel_video_path: Path) -> tuple[str, float]:
+    """
+    Process a single video and return result + processing time
+    """
+    start_time = time.perf_counter()
+    result = process_video(rel_video_path)
+    end_time = time.perf_counter()
+    
+    processing_time = end_time - start_time
+    return result, processing_time
+
+def estimate_total_time(video_paths: list, sample_size: int = 10):
+    """
+    Process a small sample and estimate total processing time
+    """
+    print(f"Testing {sample_size} videos to estimate total processing time...")
+    
+    sample_videos = video_paths[:sample_size]
+    total_sample_time = 0
+    successful_count = 0
+    
+    for i, video_path in enumerate(sample_videos):
+        result, processing_time = process_video_with_timer(video_path)
+        total_sample_time += processing_time
+        
+        if result == "success":
+            successful_count += 1
+        
+        print(f"Video {i+1}/{sample_size}: {processing_time:.3f}s - {result}")
+    
+    avg_time_per_video = total_sample_time / sample_size
+    total_videos = len(video_paths)
+    
+    # Estimate total time for all videos
+    estimated_total_seconds = avg_time_per_video * total_videos
+    estimated_hours = estimated_total_seconds / 3600
+    
+    # With multiprocessing
+    estimated_with_multiprocessing = estimated_total_seconds / NUM_WORKERS
+    estimated_hours_mp = estimated_with_multiprocessing / 3600
+    
+    print(f"\n=== Timing Results ===")
+    print(f"Average time per video: {avg_time_per_video:.3f} seconds")
+    print(f"Total videos to process: {total_videos}")
+    print(f"Success rate in sample: {successful_count}/{sample_size} ({successful_count/sample_size*100:.1f}%)")
+    print(f"\nEstimated total time:")
+    print(f"  Sequential: {estimated_hours:.2f} hours")
+    print(f"  With {NUM_WORKERS} workers: {estimated_hours_mp:.2f} hours")
+    
+    return avg_time_per_video
+
     
     
 #### SANITY CHECKS AND ERROR LOGGING #####
@@ -316,6 +371,8 @@ if __name__ == "__main__":
 
     print(f"Found {len(video_paths)} video files.")
     if video_paths:
+        avg_time = estimate_total_time(video_paths, sample_size=10)
+        print(f"\nBased on the sample, full processing will take approximately {avg_time * len(video_paths) / NUM_WORKERS / 3600:.2f} hours")
         print("Example video path:", video_paths[0])
     
     with Pool(processes=NUM_WORKERS) as pool:
