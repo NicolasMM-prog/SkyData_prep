@@ -18,11 +18,13 @@ import os
 import shutil
 import csv
 import cv2
+import random
 import numpy as np
 import argparse
 import subprocess
 import time
 
+from collections import Counter
 from pathlib import Path
 from multiprocessing import Pool, cpu_count
 from tqdm import tqdm
@@ -74,47 +76,39 @@ def is_greyscale(image) -> bool:
 
 
 def setup_local_workspace():
-    """
-    Create local workspace on node's SSD
-    """
-    LOCAL_WORK_DIR.mkdir(exist_ok=True)
+    """Create a clean local workspace on the node's SSD."""
     local_input = LOCAL_WORK_DIR / "input"
     local_output = LOCAL_WORK_DIR / "output"
-    
-    # Clean up any previous runs
-    if local_input.exists():
-        shutil.rmtree(local_input)
-    if local_output.exists():
-        shutil.rmtree(local_output)
-    
+
+    if LOCAL_WORK_DIR.exists():
+        shutil.rmtree(LOCAL_WORK_DIR)
+
     local_input.mkdir(parents=True)
     local_output.mkdir(parents=True)
-    
+
     return local_input, local_output
 
 
-def get_video_chunk(chunk_id: int, total_chunks: int, all_videos: list):
+def get_video_chunk(chunk_id: int, total_chunks: int, all_videos_file: Path):
+
     """
-    Split video list into chunks for parallel processing
-    
-    Args:
-        chunk_id: Which chunk this node should process (0-based)
-        total_chunks: Total number of chunks
-        all_videos: List of all video paths
-    
-    Returns:
-        List of videos for this chunk
+    Reads the master list of videos and returns the portion for this chunk.
+
+    Here, all_videos_file is a text file with one video path per line, instead of a list.
+    The result is that the whole list is not loaded into memory, but only the relevant chunk.
     """
-    chunk_size = len(all_videos) // total_chunks
+
+    with open(all_videos_file, 'r') as f:
+        all_videos_file = [Path(line.strip()) for line in f]
+
+    chunk_size = (len(all_videos_file) + total_chunks - 1) // total_chunks  # Ceiling division
     start_idx = chunk_id * chunk_size
+    end_idx = start_idx + chunk_size
     
-    # Last chunk gets any remaining videos
-    if chunk_id == total_chunks - 1:
-        end_idx = len(all_videos)
-    else:
-        end_idx = start_idx + chunk_size
-    
-    return all_videos[start_idx:end_idx]
+    return all_videos_file[start_idx:end_idx]
+
+
+# Function copies videos from scratch storage to local SSD
 
 def copy_videos_to_local(video_chunk: list, local_input: Path, scratch_input: Path):
     """
@@ -133,7 +127,7 @@ def copy_videos_to_local(video_chunk: list, local_input: Path, scratch_input: Pa
     copied_count = 0
     failed_copies = []
     
-    for rel_video_path in tqdm(video_chunk, desc="Copying videos"):
+    for rel_video_path in tqdm(video_chunk, desc="Copying videos to local SSD..."):
         src = scratch_input / rel_video_path
         dst = local_input / rel_video_path
         
@@ -143,50 +137,34 @@ def copy_videos_to_local(video_chunk: list, local_input: Path, scratch_input: Pa
             copied_count += 1
         except Exception as e:
             failed_copies.append((rel_video_path, str(e)))
-            print(f"Failed to copy {rel_video_path}: {e}")
-    
-    print(f"Successfully copied {copied_count}/{len(video_chunk)} videos")
-    
+            
+        
     if failed_copies:
         print(f"Failed to copy {len(failed_copies)} videos")
-        # Log failures
-        with (LOCAL_WORK_DIR / "copy_failures.log").open("w") as f:
-            for path, error in failed_copies:
-                f.write(f"{path}: {error}\n")
     
-    return copied_count, failed_copies
+    return failed_copies
 
+# Function to copy results back to scratch storage after processing
 
 def copy_results_to_scratch(local_output: Path, scratch_output: Path):
+
     """
-    Copy processed images from local SSD back to Lustre
+    Copy processed images from local SSD back to Lustre shared storage 
     """
-    print("Copying results back to scratch storage...")
+
+    print("Uploading: Copying results back to scratch storage...")
     
-    if not local_output.exists():
-        print("No local output directory found")
-        return
-    
-    # Create output structure on scratch
-    scratch_output.mkdir(parents=True, exist_ok=True)
-    
-    # Copy all processed images
-    copied_count = 0
-    for local_file in local_output.rglob("*.jpg"):
-        # Maintain directory structure
-        rel_path = local_file.relative_to(local_output)
-        scratch_file = scratch_output / rel_path
-        
-        # Create parent directories
-        scratch_file.parent.mkdir(parents=True, exist_ok=True)
-        
-        try:
-            shutil.copy2(local_file, scratch_file)
-            copied_count += 1
-        except Exception as e:
-            print(f"Failed to copy result {local_file}: {e}")
-    
-    print(f"Copied {copied_count} result images to scratch storage")
+    try:
+        # Ensure the destination exists
+        scratch_output.mkdir(parents=True, exist_ok=True)
+        # Add a trailing slash to the source to copy contents
+        source_path = str(local_output) + "/"
+        subprocess.run(["rsync", "-a", source_path, str(scratch_output)], check=True)
+
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        print("rsync not found or failed, falling back to Python's shutil...")
+        if local_output.exists():
+            shutil.copytree(local_output, scratch_output, dirs_exist_ok=True)
 
 
 def cleanup_local_storage():
@@ -194,34 +172,35 @@ def cleanup_local_storage():
     Clean up local SSD to free space
     """
     if LOCAL_WORK_DIR.exists():
+        print("Cleaning up local storage...")
         shutil.rmtree(LOCAL_WORK_DIR)
-    print("Local workspace cleaned up")
+    
 
 def get_available_cores():
     """
     Get number of cores to use (all available cores on this node)
     """
-    # On HPC, use all allocated cores
-    allocated_cores = int(os.environ.get('SLURM_CPUS_PER_TASK', cpu_count()))
-    return allocated_cores
+    return int(os.environ.get('SLURM_CPUS_PER_TASK', cpu_count()))
+    
 
 
-
-
-
-
-
-
+# =========================================
 # --- Local Video Processing Functions ---
+# =========================================
 
-def process_video_local(rel_video_path: Path) -> str:
+def process_video_local(rel_video_path: Path) -> tuple:
     """
 
-    Process a single video on local SSD: extract a random frame, downsample, save as JPG
+    Process a single video file on local SSD: extract a random frame, downsample, save as JPG
     with a unique filename (YYYYMMDD_HH_MM.jpg), and mark it as done.
 
+    This is the function that will be run in parallel by the worker processes in the Pool.
+
+    Returns:
+        A tuple (status_string, data) for safe logging
+
     """
-    # Use local input/output paths
+
     local_input = LOCAL_WORK_DIR / "input"
     local_output = LOCAL_WORK_DIR / "output"
 
@@ -230,151 +209,188 @@ def process_video_local(rel_video_path: Path) -> str:
     # Check if already processed (local .done file)
     try: 
         base_name = get_unique_basename(rel_video_path)
-        done_file = local_output / rel_video_path.parts[0] / rel_video_path.parts[1] / f"{base_name}.done"
-    except Exception as e:
-        return 
-    if done_file.exists():
-        return "skipped"
+        date, hour, _ = base_name.split("_")
+
+    except Exception:
+        return ('error_parse_path', str(rel_video_path))
+
     
-    # Your existing process_video logic here, but with local paths
+    unique_filename = f"{base_name}.jpg"
+    output_image_path = local_output / date / hour / unique_filename
+
+    if output_image_path.exists():
+        return ('already_done', None)
+
+    output_image_path.parent.mkdir(parents=True, exist_ok=True)
+        
+    cap = cv2.VideoCapture(str(input_path))
+
+    if not cap.isOpened():
+        return ('error_open_video', str(rel_video_path))
+    
     try:
-        # ... (insert your existing process_video logic)
-        # Key changes:
-        # - input_path points to local SSD
-        # - output_image_path points to local SSD
-        # - Mark as done locally
+        total_frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+
+        if not np.isfinite(total_frames):
+            return ('error_frame_count', str(rel_video_path))
+
+        total_frames = int(total_frames)
+        if not is_valid_video(total_frames):
+            return ('error_invalid_video', str(rel_video_path))
+    
+        # Select a random frame (1-based index, up to the last frame)
+        rand_frame_idx = random.randint(1, total_frames - 1)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, rand_frame_idx)
+
+        ret, frame = cap.read()
+
+        if not ret or not is_valid_frame(frame):
+            return ('error_read_frame', str(rel_video_path))
         
-        date, hour, minute = base_name.split("_")
-        unique_filename = f"{base_name}.jpg"
-        output_image_path = local_output / date / hour / unique_filename
-        output_image_path.parent.mkdir(parents=True, exist_ok=True)
-        
-        # ... rest of your processing logic ...
-        
-        # Mark as done locally
-        done_file.parent.mkdir(parents=True, exist_ok=True)
-        done_file.touch()
-        
-        return "success"
-        
+        # Quality of frame checks 
+
+        if is_greyscale(frame):
+            return ('greyscale', {'base_name': base_name, 'date': date, 'hour': hour, 'minute': _.zfill(2)})
+
+        resized = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
+
+        if not is_correct_size(resized, FRAME_SIZE):
+            return ('error_resize', str(rel_video_path))
+
+        # Save the final image as JPEG
+        cv2.imwrite(str(output_image_path), resized, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+        return ('success', None)
+
     except Exception as e:
-        return f"error: {e}"
+        return ('error_exception', f"{rel_video_path}: {str(e)}")
+    finally:
+        cap.release()
+
 
 
 # =========================================
 # --- MAIN ORCHESTRATION LOGIC ---
 # =========================================
 
-
-
 # Generation of list of videos to process 
 
-def get_all_video_paths_from_scratch():
+def generate_video_list_and_file(all_videos_file: Path):
     """
-    Get all video paths from scratch directory
-    Adapt this to your specific directory structure
+    Creates a master list of all video paths in the scratch input directory.
+    This should be run once to generate the list, or checked at the start of the master script.
     """
     
-    all_videos = []
+    if all_videos_file.exists():
+        print(f"Found existing video list: {all_videos_file}")
+        return
+
+    print("Generating master video list... This may take a while.")
+    all_videos_file.parent.mkdir(parents=True, exist_ok=True)
     
-    for root, dirs, files in os.walk(SCRATCH_INPUT):
+    video_paths = []
+    for root, _, files in os.walk(SCRATCH_INPUT):
         root_path = Path(root)
-        
-        parts = root_path.relative_to(SCRATCH_INPUT).parts
-        if len(parts) != 2:
-            continue
-            
-        date_folder, hour_folder = parts
-        if not (date_folder.isdigit() and len(date_folder) == 8):
-            continue
-        if not (hour_folder.isdigit() and 5 <= int(hour_folder) <= 19):
-            continue
-            
+        if not (root_path.name.isdigit() and len(root_path.name) == 2): continue
+        if not (root_path.parent.name.isdigit() and len(root_path.parent.name) == 8): continue
+
         for file in files:
-            if file.lower().endswith((".mp4",)):
+            if file.lower().endswith(VALID_VIDEO_EXTENSIONS):
                 full_path = root_path / file
-                rel_path = full_path.relative_to(SCRATCH_INPUT)
-                all_videos.append(rel_path)
-    
-    return sorted(all_videos)
+                video_paths.append(str(full_path.relative_to(SCRATCH_INPUT)))
+
+    with open(all_videos_file, 'w') as f:
+        for path in sorted(video_paths):
+            f.write(f"{path}\n")
+    print(f"Master video list saved to {all_videos_file}")
+
+
 
 # Main Processing Function on a single node 
 
-def process_chunk_on_node(chunk_id: int, total_chunks: int):
+def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Path):
 
-    """
-    Main processing function for a single node
-    """
+    """Main processing function for a single node."""
+    node_name = os.environ.get('SLURMD_NODENAME', 'local-machine')
+    print(f"--- Node {node_name} processing chunk {chunk_id+1}/{total_chunks} ---")
 
-    print(f"Node processing chunk {chunk_id}/{total_chunks}")
-    print(f"Node: {os.environ.get('SLURMD_NODENAME', 'unknown')}")
-    
-    # Setup local workspace
-    local_input, local_output = setup_local_workspace()
+    local_input, local_output = setup_local_workspace() # setup local workspace
     
     try:
-        # Get all videos (you'll need to implement this based on your structure)
-        all_videos = get_all_video_paths_from_scratch()
+        video_chunk = get_video_chunk(chunk_id, total_chunks, all_videos_file)
+        if not video_chunk:
+            print("No videos in this chunk. Exiting.")
+            return
         
-        # Get this node's chunk
-        video_chunk = get_video_chunk(chunk_id, total_chunks, all_videos)
-        print(f"This node will process {len(video_chunk)} videos")
-        
-        # Stage 1: Copy videos to local SSD
-        start_time = time.time()
-        copied_count, failed_copies = copy_videos_to_local(video_chunk, local_input, SCRATCH_INPUT)
-        copy_time = time.time() - start_time
-        print(f"Data staging completed in {copy_time:.1f} seconds")
-        
-        # Stage 2: Process videos using all cores
-        start_time = time.time()
+        print(f"This node will process {len(video_chunk)} videos.")
+
+        # STAGE 1: Copy data from Scratch to local SSD
+        copy_start = time.perf_counter()
+        failed_copies = copy_videos_to_local(video_chunk, local_input, SCRATCH_INPUT)
+        videos_to_process = [v for v in video_chunk if v not in [fc[0] for fc in failed_copies]]
+        print(f"Data staging (Loading from {SCRATCH_INPUT} to local SSD) took {time.perf_counter() - copy_start:.2f}s")
+
+        # STAGE 2: Process videos locally using all available cores
+        process_start = time.perf_counter()
         num_cores = get_available_cores()
-        print(f"Processing with {num_cores} cores...")
-        
-        # Only process successfully copied videos
-        videos_to_process = [v for v in video_chunk if v not in [f[0] for f in failed_copies]]
-        
+        print(f"Processing {len(videos_to_process)} videos with {num_cores} cores...")
+
         with Pool(processes=num_cores) as pool:
             results = list(tqdm(
                 pool.imap_unordered(process_video_local, videos_to_process),
                 total=len(videos_to_process),
-                desc="Processing videos"
+                desc="Processing on local SSD"
             ))
-        
-        processing_time = time.time() - start_time
-        print(f"Processing completed in {processing_time:.1f} seconds")
-        
-        # Stage 3: Copy results back to scratch
-        start_time = time.time()
+        print(f"Local processing took {time.perf_counter() - process_start:.2f}s")
+    
+        # STAGE 3: Process results and write logs
+        greyscale_records = []
+        error_logs = [f"Error log for chunk {chunk_id}:\n"]
+        for path, reason in failed_copies:
+            error_logs.append(f"COPY_TO_LOCAL_FAILED: {path} - {reason}")
+    
+        # Unpack results from the pool
+        summary = Counter(r[0] for r in results)
+        for status, data in results:
+            if status == 'greyscale':
+                greyscale_records.append(data)
+            elif status not in ['success', 'skipped']:
+                error_logs.append(f"{status.upper()}: {data}")
+
+        # Write logs to the final (local) output directory, named by chunk
+        if greyscale_records:
+            greyscale_csv_path = SCRATCH_OUTPUT / f"chunk_{chunk_id:03d}_greyscale.csv"
+            with open(greyscale_csv_path, 'w', newline='') as f:
+                writer = csv.DictWriter(f, fieldnames=['base_name', 'date', 'hour', 'minute'])
+                writer.writeheader()
+                writer.writerows(greyscale_records)
+
+        # Write error logs if any errors occurred
+        if len(error_logs) > 1:
+            error_log_path = SCRATCH_OUTPUT / f"chunk_{chunk_id:03d}_errors.log"
+            with open(error_log_path, 'w') as f:
+                f.write("\n".join(error_logs))
+
+        # STAGE 4: Copy results (images) from local SSD back to Scratch
+        upload_start = time.perf_counter()
         copy_results_to_scratch(local_output, SCRATCH_OUTPUT)
-        upload_time = time.time() - start_time
-        print(f"Result upload completed in {upload_time:.1f} seconds")
-        
-        # Print summary
-        from collections import Counter
-        result_summary = Counter(results)
-        print("\nProcessing Summary:")
-        for status, count in result_summary.items():
-            print(f"  {status}: {count}")
-        
-        print(f"\nTiming Summary:")
-        print(f"  Data staging: {copy_time:.1f}s")
-        print(f"  Processing: {processing_time:.1f}s")
-        print(f"  Result upload: {upload_time:.1f}s")
-        print(f"  Total: {copy_time + processing_time + upload_time:.1f}s")
-        
+        print(f"Result upload took {time.perf_counter() - upload_start:.2f}s")
+
+        # Final summary for this node
+        print("\n--- Chunk Summary ---")
+        for status, count in summary.items():
+            print(f"  {status.capitalize()}: {count}")
+        print("---------------------")
+
     finally:
-        # Always cleanup, even if something fails
+        # STAGE 5: Always clean up local storage
         cleanup_local_storage()
-
-
 
 def main():
 
     """Main entry point: parses arguments and starts processing."""
     
     parser = argparse.ArgumentParser(description="HPC video chunk processor with local staging.")
-    
+
     parser.add_argument("--chunk-id", type=int, required=True, help="The ID of the chunk this job should process (0-based).")
     parser.add_argument("--total-chunks", type=int, required=True, help="The total number of chunks the dataset is split into.")
     parser.add_argument("--generate-list", action="store_true", help="Run this first to generate the master video list.")
@@ -385,7 +401,7 @@ def main():
     all_videos_file = SCRATCH_INPUT / "all_video_paths.txt"
     
     if args.generate_list:
-        generate_video_list_if_needed(all_videos_file)
+        generate_video_list_and_file(all_videos_file)
     else:
         if not all_videos_file.exists():
             print("Error: Master video list not found. Please run with --generate-list first.")
