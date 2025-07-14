@@ -52,7 +52,6 @@ def find_dst_transition_dates(root_folder: str):
     for date_str in sorted_dates:
         current_hour = daily_start_hours[date_str]
         
-        # --- MODIFIED SECTION ---
         # Only capture the transition if it is specifically between 05 and 07
         if previous_hour is not None:
             is_summer_to_winter = (previous_hour == '05' and current_hour == '07')
@@ -67,9 +66,7 @@ def find_dst_transition_dates(root_folder: str):
 
 # --- Main part of the script ---
 if __name__ == "__main__":
-    # !!! IMPORTANT !!!
-    # SET THIS VARIABLE to your main video folder path
-    # Use a raw string (r"...") or double backslashes (\\) for Windows paths.
+    
     root_folder = r"D:\Vliet12Mpix" 
 
     transitions = find_dst_transition_dates(root_folder)

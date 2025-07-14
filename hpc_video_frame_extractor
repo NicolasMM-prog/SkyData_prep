@@ -209,8 +209,7 @@ def process_video_local(rel_video_path: Path) -> tuple:
     # Check if already processed (local .done file)
     try: 
         base_name = get_unique_basename(rel_video_path)
-        date, hour, _ = base_name.split("_")
-
+        date, hour, minute_str = base_name.split("_")
     except Exception:
         return ('error_parse_path', str(rel_video_path))
 
@@ -250,7 +249,7 @@ def process_video_local(rel_video_path: Path) -> tuple:
         # Quality of frame checks 
 
         if is_greyscale(frame):
-            return ('greyscale', {'base_name': base_name, 'date': date, 'hour': hour, 'minute': _.zfill(2)})
+            return ('greyscale', {'base_name': base_name, 'date': date, 'hour': hour, 'minute': minute_str.zfill(2)})
 
         resized = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
 
