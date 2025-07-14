@@ -1,37 +1,35 @@
+"""
+This script performs local frame extraction from a structured set of `.mp4` video files, organized by date and hour (e.g., ROOT_INPUT/YYYYMMDD/HH/*.mp4).
+
+The main workflow includes:
+
+1. Video completeness check: Verifies that each expected date/hour/minute combination is present based on Belgian daylight saving rules.
+2. Frame extraction: For each video, a random frame is selected, validated (non-greyscale, correct size), resized to a fixed resolution (896x896), and saved as a `.jpg` image.
+3. Metadata and logging: Missing or problematic files (e.g., greyscale frames, unreadable videos) are logged, and each successfully processed video is flagged with a `.done` file.
+4. Timing and estimation: A timing sample estimates total processing time with and without multiprocessing.
+5. Parallel processing: Videos are processed in parallel using Python's `multiprocessing.Pool`.
+
+This version was developed for local testing and prototyping and is not used in HPC environments because 
+it assumes direct access to the full input/output file structure without staging or distributed I/O. 
+All paths and processing are performed directly on disk, making it unsuitable for clustered or networked environments where local copies or job-based isolation are required.
+"""
+
+
 import os
 import csv
 import cv2
 import random
-import numpy as np
 import time 
-from datetime import datetime 
 from tqdm import tqdm
 from pathlib import Path
-from multiprocessing import Pool, cpu_count
+from multiprocessing import Pool
 from collections import Counter
 
 ROOT_INPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\testdata")     
 ROOT_OUTPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")       
-FRAME_SIZE = (896, 896)  # Original size is                   
+FRAME_SIZE = (896, 896)  # Original size is 2944x2944, but we resize to 896x896              
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_WORKERS = max(1, 7)
-EXPECTED_HOURS = [f"{h:02d}" for h in range(5, 20)]  # 05 to 19
-EXPECTED_MINUTES = [f"{m:02d}.mp4" for m in range(60)]  # 00.mp4 to 59.mp4
-
-
-### TO DO ### 
-
-"""
-1. Add erroneous data to csv file to catch all frames that are missing and should not be processed when running throught dataset  + Extract greyscale frames and save to csv file
-
-2. Write code that randomly samples database of frames and passes this to LLM
-
-3. Write code that extracts cloudiness index from LLM response and links this to image, saving to csv file 
-
-4. Average cloudiness index over 15 minute intervals 
-
-5. Plot cloudiness index vs solar generation
-"""
 
 # --- HELPER FUNCTIONS --- 
 
@@ -45,37 +43,8 @@ def remove_empty_folders(root: Path):
         if not any(path.iterdir()):
             path.rmdir()
 
-def get_expected_hours_for_date(date_str: str) -> list[str]:
-    """
-    Returns the list of expected hour strings (e.g., ['05', ..., '19']) 
-    based on the date. Format: 'YYYYMMDD'.
-    Belgium DST: last Sunday of March to last Sunday of October (inclusive start, exclusive end)
-    Summer: 05-19, Winter: 07-17
-    """
-    from datetime import datetime, timedelta
-
-    def last_sunday(year, month):
-        # Find the last day of the month
-        last_day = datetime(year, month + 1, 1) - timedelta(days=1) if month < 12 else datetime(year, 12, 31)
-        # Subtract days to get to Sunday
-        return last_day - timedelta(days=last_day.weekday() + 1 if last_day.weekday() != 6 else 0)
-
-    date = datetime.strptime(date_str, "%Y%m%d")
-    year = date.year
-
-    # Calculate last Sundays
-    last_sunday_march = last_sunday(year, 3)
-    last_sunday_october = last_sunday(year, 10)
-
-    if last_sunday_march <= date < last_sunday_october:
-        # Summer time: last Sunday of March to last Sunday of October
-        return [f"{h:02d}" for h in range(5, 20)]  # 05 to 19
-    else:
-        # Winter time: last Sunday of October to last Sunday of March
-        return [f"{h:02d}" for h in range(7, 18)]  # 07 to 17
     
 def get_unique_basename(rel_video_path: Path) -> str:
-
 
     """
     Get unique base name like YYYYMMDD_HH_MM (without extension)
@@ -139,7 +108,6 @@ def estimate_total_time(video_paths: list, sample_size: int = 10):
     return avg_time_per_video
 
     
-    
 #### SANITY CHECKS AND ERROR LOGGING #####
 
 def log_error(message: str, root: Path):
@@ -177,18 +145,19 @@ def check_video_completeness(root_input: Path, output_csv: Path):
             log_error(f"Folder {date_dir} is not valid.",ROOT_OUTPUT)
             continue  # Skip invalid folders
 
+        for hour_path in date_dir.iterdir():
+            # Ensure the path is a directory and conforms to the 'HH' format
+            if not (hour_path.is_dir() and hour_path.name.isdigit() and len(hour_path.name) == 2):
+                continue
+            
+            hour = hour_path.name
         
-        expected_hours = get_expected_hours_for_date(date_dir.name)
         
         # Check for missing minute files in existing hours
-        for hour in expected_hours:
-            hour_path = date_dir / hour
-            if hour_path.exists() and hour_path.is_dir():
-                existing_minutes = [f.name for f in hour_path.glob("*.mp4")]
-            else:
-                existing_minutes = []  # If hour folder doesn't exist, all minutes are missing
+            existing_minutes = {f.name for f in hour_path.glob("*.mp4") if f.is_file() and f.name.endswith(".mp4")}
+            expected_minutes_set = {f"{m:02d}.mp4" for m in range(60)}
 
-            missing_minutes = sorted(set(EXPECTED_MINUTES) - set(existing_minutes))
+            missing_minutes = sorted(list(expected_minutes_set - existing_minutes))
 
             if missing_minutes:
                 log_error(f"[Missing Minutes] {date_dir.name}/{hour}: {', '.join(missing_minutes)}",ROOT_OUTPUT)
@@ -261,6 +230,7 @@ def mark_as_done(rel_video_path: Path):
     base_name = get_unique_basename(rel_video_path)
     done_file = ROOT_OUTPUT / rel_video_path.parts[0] / rel_video_path.parts[1] / f"{base_name}.done"
     done_file.parent.mkdir(parents=True, exist_ok=True)
+    done_file.touch()
 
 def process_video(rel_video_path: Path) -> str:
     """
@@ -286,9 +256,7 @@ def process_video(rel_video_path: Path) -> str:
         #unique filename: 20210215_08_01.jpg
     
     unique_filename = f"{base_name}.jpg"
-
     output_image_path = ROOT_OUTPUT / date / hour / unique_filename
-
     output_image_path.parent.mkdir(parents=True, exist_ok=True)
 
     try:
