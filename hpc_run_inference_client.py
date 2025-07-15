@@ -34,16 +34,24 @@ from functools import partial
 MODEL_NAME = "Qwen2.5-VL-7B-Instruct"
 MAX_CONCURRENT_REQUESTS = 16 # number of simultaneous requests to the vLLM server
 RETRY_ATTEMPTS = 3
+
+# --- Paths ---
+
+VSC_DATA_PATH_STR = os.environ.get('VSC_DATA', '.') # Use $VSC_DATA for permanent storage
+VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch') # Use $VSC_SCRATCH for outputs
+
+VSC_DATA_PATH = Path(VSC_DATA_PATH_STR)
+VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
+
 DB_ROOT = Path(r"/scratch/leuven/376/vsc37618")
 OUTPUT_ROOT = DB_ROOT.parent
 
-# --- Global paths & vLLM Configuration ---
-
 
 DB_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_cloudiness_results.duckdb"
+
+# vLLM API URL and Error Lock
+
 VLLM_API_URL = "http://localhost:8000/v1/chat/completions"
-
-
 ERROR_LOG_LOCK = asyncio.Lock()
 
 

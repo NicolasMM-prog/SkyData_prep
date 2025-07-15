@@ -29,11 +29,15 @@ from pathlib import Path
 from multiprocessing import Pool, cpu_count
 from tqdm import tqdm
 
-# Configuration 
-SCRATCH_INPUT = Path("/scratch/leuven/XXX/username/input_videos")  
-SCRATCH_OUTPUT = Path("/scratch/leuven/XXX/username/output_frames")  
+VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch')
+VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
-LOCAL_WORK_DIR = Path(f"/tmp/{os.environ.get('SLURM_JOB_ID', 'local_run')}_video_processing")
+# Configuration 
+SCRATCH_INPUT = VSC_SCRATCH_PATH / "input_videos"
+SCRATCH_OUTPUT = VSC_SCRATCH_PATH / "output_frames"  
+
+TMPDIR_PATH_STR = os.environ.get('TMPDIR', './tmp')
+LOCAL_WORK_DIR = Path(TMPDIR_PATH_STR)
 
 FRAME_SIZE = (896, 896)
 VIDEOS_PER_CHUNK = 16000  # 960GB SSD
@@ -99,7 +103,8 @@ def setup_local_workspace():
     local_output = LOCAL_WORK_DIR / "output"
 
     if LOCAL_WORK_DIR.exists():
-        shutil.rmtree(LOCAL_WORK_DIR)
+        if local_input.exists(): shutil.rmtree(local_input)
+        if local_output.exists(): shutil.rmtree(local_output)
 
     local_input.mkdir(parents=True)
     local_output.mkdir(parents=True)
