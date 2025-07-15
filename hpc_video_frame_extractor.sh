@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/bash -1
 
 # ==============================================================================
 # Slurm Submission Script for HPC Video Processing with Local Staging
@@ -63,11 +63,14 @@
 # --- Job Environment Setup ---
 # ==============================================================================
 
+
+module load ant/1.10.9-Java-11
+module load OpenCV/4.5.3-foss-2021a-contrib
+module load Python/3.11.5-GCCcore-13.2.0
+
 readonly SCRIPT_DIR="/scratch/376/vsc37618/"
 readonly PYTHON_SCRIPT="hpc_video_frame_extractor.py"
 readonly TOTAL_CHUNKS=1
-
-source ~/venvs/test_video_processing_env/bin/activate
 
 
 # ==============================================================================
