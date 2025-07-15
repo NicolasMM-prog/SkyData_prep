@@ -51,10 +51,10 @@
 #SBATCH --job-name=test_video_processing
 #SBATCH --output=slurm_logs/test_video_processing_%A_%a.out
 #SBATCH --error=slurm_logs/test_video_processing_%A_%a.err
-#SBATCH --partition=batch_icelake
+#SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=35
+#SBATCH --cpus-per-task=48
 #SBATCH --mem=200G
 #SBATCH --time=00:05:00
 #SBATCH --account=intro_vsc37618
@@ -65,7 +65,7 @@
 
 module purge
 
-module load cluster/wice/batch_icelake
+module load cluster/wice/batch_sapphirerapids
 
 
 module load ant/1.10.9-Java-11
