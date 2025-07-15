@@ -58,8 +58,10 @@
 #SBATCH --mem=200G
 #SBATCH --time=00:05:00
 #SBATCH --account=intro_vsc37618
-# --array=0-0 should be added and matched to TOTAL_CHUNKS
+#SBATCH --array=0-9 
 
+# Array should be as long as TOTAL_CHUNKS,
+# because each worker gets a unique chunk of videos to process.
 # ==============================================================================
 # --- Job Environment Setup ---
 # ==============================================================================
@@ -76,7 +78,7 @@ echo "Virtual environment activated."
 
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/"
 readonly PYTHON_SCRIPT="hpc_video_frame_extractor.py"
-readonly TOTAL_CHUNKS=1 # SHOULE MATCH ARRAY SIZE 
+readonly TOTAL_CHUNKS=10 # SHOULD MATCH ARRAY SIZE
 
 
 # ==============================================================================
@@ -97,7 +99,7 @@ cd "$SCRIPT_DIR"
 # Execute the Python script.
 
 python "$PYTHON_SCRIPT" \
-    --chunk-id=0 \
+    --chunk-id="$SLURM_ARRAY_TASK_ID" \
     --total-chunks="$TOTAL_CHUNKS"
 
 echo "========================================================================="
