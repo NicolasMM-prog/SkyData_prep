@@ -4,6 +4,7 @@ Cloudiness Index Inference Pipeline
 This script processes fisheye sky images using a local vLLM server to extract
 cloudiness indices (0–100) and stores the results in a DuckDB database.
 
+- Connects to a running vLLM server specified by command-line arguments.
 - Loads unprocessed .jpg images from DB_ROOT
 - Sends images + prompt to vLLM via async HTTP (aiohttp)
 - Extracts numeric response and logs any errors
@@ -13,8 +14,6 @@ cloudiness indices (0–100) and stores the results in a DuckDB database.
 Make sure vLLM server is running and model is loaded.
 """
 
-
-
 import asyncio
 import aiohttp
 import base64
@@ -22,7 +21,8 @@ import random
 import duckdb
 import re
 import time 
-
+import argparse
+import os
 
 from tqdm.asyncio import tqdm
 from pathlib import Path
@@ -32,17 +32,20 @@ from functools import partial
 # --- Configuration --- 
 
 MODEL_NAME = "Qwen2.5-VL-7B-Instruct"
-MAX_CONCURRENT_REQUESTS = 3 # number of simulatneous requests to the vLLM server
+MAX_CONCURRENT_REQUESTS = 16 # number of simultaneous requests to the vLLM server
 RETRY_ATTEMPTS = 3
 DB_ROOT = Path(r"/scratch/leuven/376/vsc37618")
 OUTPUT_ROOT = DB_ROOT.parent
 
 # --- Global paths & vLLM Configuration ---
 
+
 DB_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_cloudiness_results.duckdb"
+VLLM_API_URL = "http://localhost:8000/v1/chat/completions"
+
+
 ERROR_LOG_LOCK = asyncio.Lock()
 
-VLLM_API_URL = "http://localhost:8000/v1/chat/completions"
 
 # --- Utility Functions --- 
 
@@ -104,7 +107,11 @@ def extract_cloudiness_index(answer: str | None, image_path: Path) -> float | No
 #  vLLM and Database Logic
 # ------------------------------------
 
-async def process_image_vllm(session: aiohttp.ClientSession, image_path: Path):
+async def process_image_vllm(session: aiohttp.ClientSession, 
+                             image_path: Path,
+                             vllm_api_url: str, 
+                             db_path: Path, 
+                             error_log_path: Path):
     """
     Async worker function that sends a single image to the vLLM server and writes the result to duckDB.
     """
@@ -163,7 +170,7 @@ async def process_image_vllm(session: aiohttp.ClientSession, image_path: Path):
     for attempt in range(RETRY_ATTEMPTS):
         try:
             # Call the LLM with the image
-            async with session.post(VLLM_API_URL, json = json_payload) as response:
+            async with session.post(vllm_api_url, json = json_payload) as response:
                 if response.status == 200:
                     data = await response.json()
                     answer_content = data['choices'][0]['message']['content']
@@ -189,7 +196,7 @@ async def process_image_vllm(session: aiohttp.ClientSession, image_path: Path):
     # Connect to the DuckDB database and write the result
 
     try:
-        with duckdb.connect(databse = str(DB_PATH), read_only=False) as conn:
+        with duckdb.connect(database = str(db_path), read_only=False) as conn:
             unique_id = image_path.stem
             conn.execute("""
                 INSERT INTO cloudiness_results (unique_id, cloudiness_index, image_path)
@@ -210,16 +217,35 @@ async def process_image_vllm(session: aiohttp.ClientSession, image_path: Path):
 #  vLLM Client Processing Function
 # ------------------------------------
     
-async def main_vllm_client(): 
+async def main(): 
 
     """
         Main async function to process images using a vLLM server.
+        It initializes the vLLM server connection, gathers image paths, and processes them concurrently.
+        
     """
 
-    # --- Database Setup ---
+    parser = argparse.ArgumentParser(description="vLLM Inference Client for Cloudiness Index")
+    parser.add_argument("--vllm_host", type=str, required=True, help="Hostname or IP address of the vLLM server.")
+    parser.add_argument("--vllm_port", type=int, default=8000, help="Port of the vLLM server.")
+    parser.add_argument("--num_images", type=int, default=100, help="Number of images to process for this run.")
+    parser.add_argument("--db_root", type=Path, default=Path("/scratch/leuven/376/vsc37618"), help="Root directory of the image database.")
+    args = parser.parse_args()
 
-    with duckdb.connect(database = str(DB_PATH), read_only=False) as conn:
-        # Create table if it doesn't exist
+    vllm_api_url = f"http://{args.vllm_host}:{args.vllm_port}/v1/chat/completions"
+    output_root = args.db_root.parent
+    db_path = output_root / f"{MODEL_NAME}_cloudiness_results.duckdb"
+    error_log_path = output_root / f"{MODEL_NAME}_vLLM_inference_pipeline_errors.log"
+
+    print(f"--- Configuration ---")
+    print(f"VLLM Server URL: {vllm_api_url}")
+    print(f"Image Database Root: {args.db_root}")
+    print(f"Output DuckDB Path: {db_path}")
+    print(f"Processing {args.num_images} images.")
+    print(f"---------------------")
+
+    # --- Database Setup ---
+    with duckdb.connect(database = str(db_path), read_only=False) as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS cloudiness_results (
                 unique_id VARCHAR PRIMARY KEY,
@@ -227,15 +253,13 @@ async def main_vllm_client():
                 image_path VARCHAR
             );
         """)
-
-    processed_ids = set(row[0] for row in conn.execute("SELECT unique_id FROM cloudiness_results").fetchall())
+        processed_ids = set(row[0] for row in conn.execute("SELECT unique_id FROM cloudiness_results").fetchall())
     print(f"Database initialized. Found {len(processed_ids)} already processed images.")
-
 
     # --- Image Path gathering and Filtering ---
 
     image_paths_to_process = [ 
-        p for p in get_all_image_paths(DB_ROOT) if p.stem not in processed_ids
+        p for p in get_all_image_paths(args.db_root) if p.stem not in processed_ids
     ]
 
     random.seed(42)  # Set a fixed seed for reproducibility
@@ -244,29 +268,31 @@ async def main_vllm_client():
     if not image_paths_to_process:
         print("No new images to process.")
         return
-    print(f"Found {len(image_paths_to_process)} images to process.")
 
+    # Take a subset of images for the test run
+    test_images = image_paths_to_process[:args.num_images]
+    print(f"Found {len(image_paths_to_process)} unprocessed images. Selecting {len(test_images)} for this run.")
 
     # --- Limit concurrent requests ---
 
     semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
 
-    async def process_image_with_semaphore(session, image_path):
+    async def process_with_semaphore(session, image_path):
         async with semaphore:
-            return await process_image_vllm(session, image_path)
-
+            # Use partial to pass the now-dynamic arguments
+            task_func = partial(process_image_vllm, vllm_api_url=vllm_api_url, db_path=db_path, error_log_path=error_log_path)
+            return await task_func(session, image_path)
     # --- Async concurrent processing ---
 
     async with aiohttp.ClientSession() as session:
-        test_images = image_paths_to_process[:10] # TEST FIRST WITH 10 IMAGES
-        tasks = [process_image_with_semaphore(session, path) for path in image_paths_to_process]
+        tasks = [process_with_semaphore(session, path) for path in test_images]
 
         # use tqdm to show progress
 
-        await tqdm.gather(*tasks, desc="Submitting requests to vLLM", total=len(image_paths_to_process))
+        await tqdm.gather(*tasks, desc="Submitting requests to vLLM", total=len(test_images))
 
         print("Image processing completed.")
 
 
 if __name__ == "__main__":
-    asyncio.run(main_vllm_client())
+    asyncio.run(main())

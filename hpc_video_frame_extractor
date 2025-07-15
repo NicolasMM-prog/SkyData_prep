@@ -39,7 +39,8 @@ FRAME_SIZE = (896, 896)
 VIDEOS_PER_CHUNK = 16000  # 960GB SSD
 
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
-
+NUM_COPY_RETRIES = 3
+DELAY_BETWEEN_COPY_RETRIES = 5  # seconds
 # --- VALIDATION AND HELPER FUNCTIONS --- 
 
 def get_unique_basename(rel_video_path: Path) -> str:
@@ -68,6 +69,23 @@ def is_greyscale(image) -> bool:
     if len(image.shape) < 3 or image.shape[2] != 3: # check if image is 3D and has 3 channels (Third dimension are colour channelsRGB)
         return True  
     return (image[..., 0] == image[..., 1]).all() and (image[..., 1] == image[..., 2]).all()
+
+def copy_with_retries(src, dst, retries=NUM_COPY_RETRIES, delay=DELAY_BETWEEN_COPY_RETRIES):
+    """Tries to copy a file, retrying on failure."""
+    for attempt in range(retries):
+        try:
+            # Ensure parent directory exists
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            return True # Success
+        except Exception as e:
+            if attempt < retries - 1:
+                print(f"Warning: Copy failed for {src} (attempt {attempt+1}/{retries}). Retrying in {delay}s...")
+                time.sleep(delay)
+            else:
+                # Log the final failure after all retries are exhausted
+                print(f"Error: Final copy attempt failed for {src}: {e}")
+                return False # Final failure
 
 
 # =========================================
@@ -99,13 +117,13 @@ def get_video_chunk(chunk_id: int, total_chunks: int, all_videos_file: Path):
     """
 
     with open(all_videos_file, 'r') as f:
-        all_videos_file = [Path(line.strip()) for line in f]
+        all_videos_list = [Path(line.strip()) for line in f]
 
-    chunk_size = (len(all_videos_file) + total_chunks - 1) // total_chunks  # Ceiling division
+    chunk_size = (len(all_videos_list) + total_chunks - 1) // total_chunks  # Ceiling division
     start_idx = chunk_id * chunk_size
     end_idx = start_idx + chunk_size
-    
-    return all_videos_file[start_idx:end_idx]
+
+    return all_videos_list[start_idx:end_idx]
 
 
 # Function copies videos from scratch storage to local SSD
@@ -131,14 +149,9 @@ def copy_videos_to_local(video_chunk: list, local_input: Path, scratch_input: Pa
         src = scratch_input / rel_video_path
         dst = local_input / rel_video_path
         
-        try:
-            # Use shutil.copy2 to preserve metadata
-            shutil.copy2(src, dst)
-            copied_count += 1
-        except Exception as e:
-            failed_copies.append((rel_video_path, str(e)))
-            
-        
+        if not copy_with_retries(src, dst):
+            failed_copies.append((rel_video_path, "Failed to copy after 3 attempts"))
+
     if failed_copies:
         print(f"Failed to copy {len(failed_copies)} videos")
     
@@ -355,7 +368,12 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
             elif status not in ['success', 'skipped']:
                 error_logs.append(f"{status.upper()}: {data}")
 
+        # Each chunk gets its own unique temporary output directory on scratch
+        chunk_output_dir = SCRATCH_OUTPUT / f"tmp_chunk_{chunk_id:03d}"
+        chunk_output_dir.mkdir(parents=True, exist_ok=True)
+
         # Write logs to the final (local) output directory, named by chunk
+
         if greyscale_records:
             greyscale_csv_path = SCRATCH_OUTPUT / f"chunk_{chunk_id:03d}_greyscale.csv"
             with open(greyscale_csv_path, 'w', newline='') as f:
@@ -371,7 +389,7 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
 
         # STAGE 4: Copy results (images) from local SSD back to Scratch
         upload_start = time.perf_counter()
-        copy_results_to_scratch(local_output, SCRATCH_OUTPUT)
+        copy_results_to_scratch(local_output, chunk_output_dir / "images")
         print(f"Result upload took {time.perf_counter() - upload_start:.2f}s")
 
         # Final summary for this node
