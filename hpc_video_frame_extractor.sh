@@ -63,6 +63,10 @@
 # --- Job Environment Setup ---
 # ==============================================================================
 
+module purge
+
+module load cluster/wice/batch_icelake
+
 
 module load ant/1.10.9-Java-11
 module load OpenCV/4.5.3-foss-2021a-contrib
