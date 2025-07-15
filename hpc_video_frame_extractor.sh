@@ -48,7 +48,7 @@
  argument you pass to your Python script.
 
 """
-
+#SBATCH --clusters=wice
 #SBATCH --job-name= test_video_processing
 #SBATCH --output=slurm_logs/test_video_processing_%A_%a.out
 #SBATCH --error=slurm_logs/test_video_processing_%A_%a.err
