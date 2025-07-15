@@ -37,7 +37,10 @@ SCRATCH_INPUT = VSC_SCRATCH_PATH / "input_videos"
 SCRATCH_OUTPUT = VSC_SCRATCH_PATH / "output_frames"  
 
 TMPDIR_PATH_STR = os.environ.get('TMPDIR', './tmp')
-LOCAL_WORK_DIR = Path(TMPDIR_PATH_STR)
+BASE_TMP_DIR = Path(TMPDIR_PATH_STR)
+
+SLURM_JOB_ID = os.environ.get('SLURM_JOB_ID', 'local_run')
+LOCAL_WORK_DIR = BASE_TMP_DIR / f"video_processing_{SLURM_JOB_ID}"
 
 FRAME_SIZE = (896, 896)
 VIDEOS_PER_CHUNK = 16000  # 960GB SSD
@@ -103,9 +106,13 @@ def setup_local_workspace():
     local_output = LOCAL_WORK_DIR / "output"
 
     if LOCAL_WORK_DIR.exists():
-        if local_input.exists(): shutil.rmtree(local_input)
-        if local_output.exists(): shutil.rmtree(local_output)
+        shutil.rmtree(LOCAL_WORK_DIR)  # Clean up previous run
 
+    LOCAL_WORK_DIR.mkdir(parents=True, exist_ok=True)
+
+    local_input = LOCAL_WORK_DIR / "input"
+    local_output = LOCAL_WORK_DIR / "output"
+    
     local_input.mkdir(parents=True)
     local_output.mkdir(parents=True)
 
