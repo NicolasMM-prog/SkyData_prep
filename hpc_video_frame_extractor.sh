@@ -12,42 +12,41 @@
 # --- Slurm Resource Allocation ---
 # ------------------------------------------------------------------------------
 
-""" 
-========================================================================
- Slurm Job Submission Script 
-========================================================================
+#========================================================================
+# Slurm Job Submission Script 
+# ========================================================================
+#
+# --job-name: The name of your job, as it will appear in the queue.
+#
+# --output/--error: Where to save the standard output and error of this script.
+# %A is the Job Array ID (the master job number).
+# %a is the Task ID for each specific chunk (e.g., 0, 1, 2...).
+# This creates a unique log file for each chunk, which is essential for debugging.
+#
+# --partition: The partition (queue) to submit the job to.
+# 'batch_icelake' is a good choice for this CPU-intensive task.
+#
+# --nodes: We want each task to run on its own, single node.
+#
+# --ntasks-per-node: We are running one main script per node. The script
+# itself will handle parallelism internally using multiprocessing.
+#
+# --cpus-per-task: This is CRITICAL. Your Python script uses all available
+# cores. We must request all cores on the node for our single task.
+# IceLake nodes have 72 cores (2 CPUs * 36 cores/CPU).
+#
+# --mem: Request memory. A value of '0' tells Slurm to allocate all
+# available memory on the node to this job, which is good practice when
+# you have reserved all the CPUs.
+#
+# --time: The maximum wall-clock time for each task. If a task runs longer,
+# it will be killed. Format: HH:MM:SS. Adjust this based on your estimates.
+#
+# --array: This defines the job array. It will create tasks with IDs from
+# 0 to 39 (a total of 40 tasks). This number MUST match the --total-chunks
+# argument you pass to your Python script.
 
- --job-name: The name of your job, as it will appear in the queue.
 
- --output/--error: Where to save the standard output and error of this script.
- %A is the Job Array ID (the master job number).
- %a is the Task ID for each specific chunk (e.g., 0, 1, 2...).
- This creates a unique log file for each chunk, which is essential for debugging.
-
- --partition: The partition (queue) to submit the job to.
- 'batch_icelake' is a good choice for this CPU-intensive task.
-
- --nodes: We want each task to run on its own, single node.
-
- --ntasks-per-node: We are running one main script per node. The script
- itself will handle parallelism internally using multiprocessing.
-
- --cpus-per-task: This is CRITICAL. Your Python script uses all available
- cores. We must request all cores on the node for our single task.
- IceLake nodes have 72 cores (2 CPUs * 36 cores/CPU).
-
- --mem: Request memory. A value of '0' tells Slurm to allocate all
- available memory on the node to this job, which is good practice when
- you have reserved all the CPUs.
-
- --time: The maximum wall-clock time for each task. If a task runs longer,
- it will be killed. Format: HH:MM:SS. Adjust this based on your estimates.
-
- --array: This defines the job array. It will create tasks with IDs from
- 0 to 39 (a total of 40 tasks). This number MUST match the --total-chunks
- argument you pass to your Python script.
-
-"""
 #SBATCH --clusters=wice
 #SBATCH --job-name= test_video_processing
 #SBATCH --output=slurm_logs/test_video_processing_%A_%a.out
