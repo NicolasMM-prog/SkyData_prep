@@ -1,4 +1,4 @@
-#!/bin/bash -1
+#!/bin/bash 
 
 # ==============================================================================
 # Slurm Submission Script for HPC Video Processing with Local Staging
