@@ -54,7 +54,7 @@
 #SBATCH --partition=batch_icelake
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=72
+#SBATCH --cpus-per-task=36
 #SBATCH --mem=0
 #SBATCH --time=00:05:00
 #SBATCH --account=intro_vsc37618
