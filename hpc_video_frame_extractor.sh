@@ -57,6 +57,7 @@
 #SBATCH --cpus-per-task=72
 #SBATCH --mem=0
 #SBATCH --time=00:05:00
+#SBATCH --account=intro_vsc37618
 
 # ==============================================================================
 # --- Job Environment Setup ---
