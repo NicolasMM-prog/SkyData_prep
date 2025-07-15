@@ -58,6 +58,7 @@
 #SBATCH --mem=200G
 #SBATCH --time=00:05:00
 #SBATCH --account=intro_vsc37618
+# --array=0-0 should be added and matched to TOTAL_CHUNKS
 
 # ==============================================================================
 # --- Job Environment Setup ---
@@ -75,7 +76,7 @@ echo "Virtual environment activated."
 
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/"
 readonly PYTHON_SCRIPT="hpc_video_frame_extractor.py"
-readonly TOTAL_CHUNKS=1
+readonly TOTAL_CHUNKS=1 # SHOULE MATCH ARRAY SIZE 
 
 
 # ==============================================================================
