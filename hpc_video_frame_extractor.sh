@@ -96,7 +96,7 @@ cd "$SCRIPT_DIR"
 # Execute the Python script.
 
 python "$PYTHON_SCRIPT" \
-    --chunk-id="$SLURM_ARRAY_TASK_ID" \
+    --chunk-id=0 \
     --total-chunks="$TOTAL_CHUNKS"
 
 echo "========================================================================="
