@@ -66,10 +66,12 @@
 module purge
 
 module load cluster/wice/batch_sapphirerapids
-
-
-module load ant/1.10.9-Java-11
 module load Python/3.11.5-GCCcore-13.2.0
+
+echo "Python module loaded" 
+
+source /lustre1/scratch/376/vsc37618/venv_sapphirerapids/bin/activate
+echo "Virtual environment activated."
 
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/"
 readonly PYTHON_SCRIPT="hpc_video_frame_extractor.py"
