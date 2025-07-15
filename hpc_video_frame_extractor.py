@@ -411,20 +411,45 @@ def main():
 
     """Main entry point: parses arguments and starts processing."""
     
-    parser = argparse.ArgumentParser(description="HPC video chunk processor with local staging.")
+    parser = argparse.ArgumentParser(
+        description="HPC video chunk processor with local staging.",
+        formatter_class=argparse.RawTextHelpFormatter
+        )
 
-    parser.add_argument("--chunk-id", type=int, required=True, help="The ID of the chunk this job should process (0-based).")
-    parser.add_argument("--total-chunks", type=int, required=True, help="The total number of chunks the dataset is split into.")
-    parser.add_argument("--generate-list", action="store_true", help="Run this first to generate the master video list.")
-    
+    # --- Mode of Operation ---
+    parser.add_argument(
+        "--generate-list", 
+        action="store_true", 
+        help="Run in list generation mode. Scans for all videos and creates a master list.\n"
+             "When this flag is used, --chunk-id and --total-chunks are ignored."
+    )
+
+    # --- Processing Mode Arguments ---
+    # Make them NOT required at the parser level
+    parser.add_argument(
+        "--chunk-id", 
+        type=int, 
+        help="The ID of the chunk this job should process (0-based). Required for processing mode."
+    )
+    parser.add_argument(
+        "--total-chunks", 
+        type=int, 
+        help="The total number of chunks the dataset is split into. Required for processing mode."
+    )
     args = parser.parse_args()
     
     # Define where the master list of all video files is stored
     all_videos_file = SCRATCH_INPUT / "all_video_paths.txt"
     
     if args.generate_list:
+        print("Mode: Generating master video list...")
         generate_video_list_and_file(all_videos_file)
+        print("List generation complete.")
     else:
+        print(f"Mode: Processing chunk {args.chunk_id}/{args.total_chunks}.")
+        if args.chunk_id is None or args.total_chunks is None:
+            parser.error("In processing mode, --chunk-id and --total-chunks are required.")
+        
         if not all_videos_file.exists():
             print("Error: Master video list not found. Please run with --generate-list first.")
             return
