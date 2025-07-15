@@ -69,7 +69,6 @@ module load cluster/wice/batch_sapphirerapids
 
 
 module load ant/1.10.9-Java-11
-module load OpenCV/4.5.3-foss-2021a-contrib
 module load Python/3.11.5-GCCcore-13.2.0
 
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/"
