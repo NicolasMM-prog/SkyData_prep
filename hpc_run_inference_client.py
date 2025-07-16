@@ -167,7 +167,8 @@ async def process_image_vllm(session: aiohttp.ClientSession,
             }
         ],
         "max_tokens": 25,
-        "temperature": 0.0
+        "temperature": 0.0,
+        "chat_template_kwargs": {"enable_thinking": False}
     }
 
     answer_content = None 

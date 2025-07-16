@@ -71,6 +71,7 @@ echo "INFO: Starting vLLM server for model [${MODEL_NAME}]..."
 python -m vllm.entrypoints.openai.api_server \
     --model "${MODEL_NAME}" \
     --host "${VLLM_HOST}" \
+    --max-model-len 8192 \
     --port ${VLLM_PORT} \
     --tensor-parallel-size 1 &
 
