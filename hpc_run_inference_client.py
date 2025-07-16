@@ -51,7 +51,7 @@ DB_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_cloudiness_results.duckdb"
 
 # vLLM API URL and Error Lock
 
-TERROR_LOG_LOCK = asyncio.Lock()
+ERROR_LOG_LOCK = asyncio.Lock()
 
 
 # --- Utility Functions --- 
