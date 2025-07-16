@@ -43,7 +43,7 @@ VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch') # Use $VSC_SCR
 VSC_DATA_PATH = Path(VSC_DATA_PATH_STR)
 VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
-DB_ROOT = Path(r"/scratch/leuven/376/vsc37618")
+DB_ROOT = Path(r"lustre1/scratch/leuven/376/vsc37618/output_frames")
 OUTPUT_ROOT = DB_ROOT.parent
 
 
@@ -236,7 +236,7 @@ async def main():
     parser.add_argument("--vllm_host", type=str, required=True, help="Hostname or IP address of the vLLM server.")
     parser.add_argument("--vllm_port", type=int, default=8000, help="Port of the vLLM server.")
     parser.add_argument("--num_images", type=int, default=100, help="Number of images to process for this run.")
-    parser.add_argument("--db_root", type=Path, default=Path("/scratch/leuven/376/vsc37618"), help="Root directory of the image database.")
+    parser.add_argument("--db_root", type=Path, default=DB_ROOT, help="Root directory of the image database.")
     args = parser.parse_args()
 
     vllm_api_url = f"http://{args.vllm_host}:{args.vllm_port}/v1/chat/completions"
