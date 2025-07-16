@@ -5,9 +5,9 @@
 # ==============================================================================
 
 
-#SBATCH --clusters=wice
+#SBATCH --clusters=genius
 #SBATCH --job-name=vllm_server_inference
-#SBATCH --partition=gpu_a100         # Request a node from the A100 partition
+#SBATCH --partition=gpu_v100         # Request a node from the V100 partition
 
 # --- Primary Scaling Parameter: Number of Workers ---
 #SBATCH --array=1-100
@@ -18,7 +18,7 @@
 #SBATCH --gpus-per-node=1
 
 ## --- Tunable Per-Worker Parameters ---
-#SBATCH --cpus-per-task=24
+#SBATCH --cpus-per-task=18
 #SBATCH --mem=128G
 #SBATCH --time=01:30:00 
 
