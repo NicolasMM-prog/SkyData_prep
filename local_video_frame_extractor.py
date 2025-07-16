@@ -27,7 +27,7 @@ from collections import Counter
 
 ROOT_INPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\testdata")     
 ROOT_OUTPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")       
-FRAME_SIZE = (894, 894)  # Original size is 2944x2944, but we resize to 896x896              
+FRAME_SIZE = (2944, 2944)  # Original size is 2944x2944, but we resize to 896x896              
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_WORKERS = max(1, 7)
 
