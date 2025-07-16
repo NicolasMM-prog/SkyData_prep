@@ -42,15 +42,18 @@ module load CUDA/12.4.0
 echo "Python and CUDA module loaded"
 
 
+readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
+readonly VENV_NAME="venv_interactive"
 readonly PYTHON_SCRIPT="hpc_run_inference_client.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames"
 
 readonly MODEL_NAME="Qwen/Qwen2-VL-7B-Instruct"
+readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
 readonly VLLM_PORT=8000
 
-source "${SCRIPT_DIR}/venv_interactive/bin/activate"
+source "${PROJECT_DIR}/${VENV_NAME}/bin/activate"
 echo "Virtual environment activated."
-
+    
 
 # =======================================================================
 # --- Slurm Job Details ---
