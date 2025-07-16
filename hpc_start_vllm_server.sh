@@ -44,7 +44,7 @@ echo "Python and CUDA module loaded"
 readonly PYTHON_SCRIPT="hpc_run_inference_client.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames"
 
-readonly MODEL_NAME="Qwen/Qwen2.5-VL-7B-Instruct"
+readonly MODEL_NAME="Qwen/Qwen2-VL-7B-Instruct"
 readonly VLLM_PORT=8000
 
 source "${SCRIPT_DIR}/venv_interactive/bin/activate"
