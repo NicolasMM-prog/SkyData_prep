@@ -1,6 +1,6 @@
 """
 HPC Video Processing with Local SSD Staging
-===========================================
+=========================================== `
 
 This script processes videos in chunks on HPC nodes with local SSD staging.
 Each node:
@@ -29,8 +29,6 @@ from pathlib import Path
 from multiprocessing import Pool, cpu_count
 from tqdm import tqdm
 
-from local_video_frame_extractor import log_event
-
 VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch')
 VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
@@ -45,7 +43,7 @@ SLURM_JOB_ID = os.environ.get('SLURM_JOB_ID', 'local_run')
 LOCAL_WORK_DIR = BASE_TMP_DIR / f"video_processing_{SLURM_JOB_ID}"
 
 FRAME_SIZE = (2944,2944) # Extract at native resolution
-VIDEOS_PER_CHUNK = 10000  # 960GB SSD , TO BE TUNED
+VIDEOS_PER_CHUNK = 0000  # 960GB SSD , TO BE TUNED
 
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_COPY_RETRIES = 3

@@ -51,8 +51,7 @@ DB_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_cloudiness_results.duckdb"
 
 # vLLM API URL and Error Lock
 
-VLLM_API_URL = "http://localhost:8000/v1/chat/completions"
-ERROR_LOG_LOCK = asyncio.Lock()
+TERROR_LOG_LOCK = asyncio.Lock()
 
 
 # --- Utility Functions --- 

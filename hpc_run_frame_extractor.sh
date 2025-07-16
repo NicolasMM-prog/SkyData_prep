@@ -49,8 +49,6 @@
 
 #SBATCH --clusters=wice
 #SBATCH --job-name=test_video_processing
-#SBATCH --output=slurm_logs/test_video_processing_%A_%a.out
-#SBATCH --error=slurm_logs/test_video_processing_%A_%a.err
 #SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
@@ -59,6 +57,10 @@
 #SBATCH --time=00:05:00
 #SBATCH --account=intro_vsc37618
 #SBATCH --array=0-9 
+
+#SBATCH --output=slurm_logs/test_video_processing_%A_%a.out
+#SBATCH --error=slurm_logs/test_video_processing_%A_%a.err
+
 
 # Array should be as long as TOTAL_CHUNKS,
 # because each worker gets a unique chunk of videos to process.
