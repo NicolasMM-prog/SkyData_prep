@@ -27,7 +27,7 @@ from collections import Counter
 
 ROOT_INPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\testdata")     
 ROOT_OUTPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")       
-FRAME_SIZE = (896, 896)  # Original size is 2944x2944, but we resize to 896x896              
+FRAME_SIZE = (894, 894)  # Original size is 2944x2944, but we resize to 896x896              
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_WORKERS = max(1, 7)
 
@@ -110,10 +110,15 @@ def estimate_total_time(video_paths: list, sample_size: int = 10):
     
 #### SANITY CHECKS AND ERROR LOGGING #####
 
-def log_error(message: str, root: Path):
-    log_path = root / "frame_extraction_errors.log"
-    with log_path.open("a") as log_file:
-        log_file.write(message + "\n\n")
+def log_event(message: str, root: Path, level: str = "ERROR"):
+    """
+    Logs a message to the event log with a timestamp and a specified level.
+    Levels: INFO, WARNING, ERROR.
+    """
+    log_path = root / "frame_extraction_events.log"
+    timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+    with log_path.open("a", encoding='utf-8') as log_file:
+        log_file.write(f"{timestamp} [{level.upper()}] {message}\n")
 
 def is_valid_video(total_frames) -> bool:
     return total_frames >= 3  # Notice that I here decide to only accept videos with more than 3 frames
@@ -142,7 +147,7 @@ def check_video_completeness(root_input: Path, output_csv: Path):
 
     for date_dir in sorted(root_input.iterdir()):
         if not date_dir.is_dir() or not date_dir.name.isdigit() or len(date_dir.name) != 8:
-            log_error(f"Folder {date_dir} is not valid.",ROOT_OUTPUT)
+            log_event(f"Skipping invalid folder in root: {date_dir.name}", ROOT_OUTPUT, level="WARNING")
             continue  # Skip invalid folders
 
         for hour_path in date_dir.iterdir():
@@ -160,7 +165,7 @@ def check_video_completeness(root_input: Path, output_csv: Path):
             missing_minutes = sorted(list(expected_minutes_set - existing_minutes))
 
             if missing_minutes:
-                log_error(f"[Missing Minutes] {date_dir.name}/{hour}: {', '.join(missing_minutes)}",ROOT_OUTPUT)
+                log_event(f"Missing minutes in {date_dir.name}/{hour}: {', '.join(missing_minutes)}", ROOT_OUTPUT, level="INFO")
                 for minute in missing_minutes:
                     base_name = get_unique_basename(Path(f"{date_dir.name}/{hour}/{minute}"))
                     missing_records.append({
@@ -181,7 +186,7 @@ def check_video_completeness(root_input: Path, output_csv: Path):
                 writer.writerow(entry)
 
 
-    log_error("Video completeness check completed.", ROOT_OUTPUT)
+    log_event("Video completeness check finished.", ROOT_OUTPUT, level="INFO")
 
 ### IMPLEMENTATION ####
 
@@ -250,7 +255,7 @@ def process_video(rel_video_path: Path) -> str:
         base_name = get_unique_basename(rel_video_path) # YYYYMMDD_HH_MM
         date, hour, minute = base_name.split("_") # YYYYMMDD_HH_MM -> YYYYMMDD, HH, MM
     except Exception as e: 
-        log_error(f"[Warning] Error parsing path {input_path}: {e}",ROOT_INPUT)
+        log_event(f"Could not parse path {input_path}: {e}", ROOT_OUTPUT, level="ERROR")
         return f"[Warning] Error parsing path {input_path}"
 
         #unique filename: 20210215_08_01.jpg
@@ -263,13 +268,13 @@ def process_video(rel_video_path: Path) -> str:
         cap = cv2.VideoCapture(str(input_path)) 
 
         if not cap.isOpened():
-            log_error(f"[Warning] Failed on reading video: {input_path} cannot be opened",ROOT_OUTPUT)
+            log_event(f"Could not open video file: {input_path}", ROOT_OUTPUT, level="WARNING")
             return f"[Warning] Failed on reading video: {input_path} cannot be opened"
 
         total_frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
 
         if total_frames in [float("inf"), -1.0]: # checks whether OpenCV returned either -1 or +infinity, both are corrupted values
-            log_error(f"[Warning] OpenCV Error: corrupted float for frame at {input_path}",ROOT_INPUT)
+            log_event(f"Video has too few frames (<3): {input_path}", ROOT_OUTPUT, level="WARNING")
             return f"[Warning] OpenCV Error: corrupted float for frame at {input_path}"
 
         total_frames = int(total_frames) # cast immediately to int for processing
@@ -277,8 +282,8 @@ def process_video(rel_video_path: Path) -> str:
         # Check if the video has a valid number of frames
         if not is_valid_video(total_frames):
             cap.release()
-            log_error(f"[Warning] Failed on invalid video: {input_path} contains too few frames or is otherwise invalid",ROOT_OUTPUT)
-            return f"[Warning] Failed on invalid video: {input_path} contains too few frames or is otherwise invalid"
+            log_event(f"Video has too few frames (<3): {input_path}", ROOT_OUTPUT, level="WARNING")
+            return "invalid_video_frames"
 
         # Choose a random frame index
         rand_frame = random.randint(1, total_frames - 1)
@@ -288,42 +293,41 @@ def process_video(rel_video_path: Path) -> str:
                                 # frame = image array vector captured based on the default frames per second defined
         cap.release()
         
-        # Check if the frame was read correctly
-        if ret is None: 
-            log_error(f"[Warning] Failed to read frame from {input_path}. ret is None.",ROOT_OUTPUT)
-            return f"[Warning] Failed to read frame from {input_path}. ret is None."
-        
         # Check if the frame is valid        
-        elif not is_valid_frame(frame):
-            log_error(f"[Warning] Failed to read frame from {input_path}. Frame invalid.",ROOT_OUTPUT)
-            return f"[Warning] Failed to read frame from {input_path}. Frame invalid."
+        if not ret or not is_valid_frame(frame):
+            log_event(f"Failed to read a valid frame from: {input_path}", ROOT_OUTPUT, level="WARNING")
+            return "frame_read_failed"
         
         # Check if the frame is greyscale
         if is_greyscale(frame):
-            log_error(f"[Warning] Greyscale frame detected in {input_path}.", ROOT_OUTPUT)
+            log_event(f"Greyscale frame detected and skipped: {input_path}", ROOT_OUTPUT, level="WARNING")
             with (ROOT_OUTPUT / "missing_and_erroneous_data.csv").open("a", newline="") as csvfile:
                 writer = csv.writer(csvfile)
                 writer.writerow([base_name, date, hour, minute, "greyscale"])
-            return f"[Warning] Greyscale frame detected in {input_path}."
+            return "greyscale_detected"
 
 
 
-        # Resize using Lanczos interpolation
-        resized = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
+        # If frame does not match the native resolution, resize it to it 
+        if frame.shape[:2] != FRAME_SIZE:
+            log_event(f"Resizing frame for {input_path} from {frame.shape[:2]} to {FRAME_SIZE}", ROOT_OUTPUT, level="INFO")
+            resized_frame = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
+        else:
+            resized_frame = frame
 
         #Check if the resized image is of the correct size
-        if not is_correct_size(resized,FRAME_SIZE):
-            log_error(f"[Warning] Failed to resize image from {input_path}",ROOT_OUTPUT)
-            return f"[Warning] Failed to resize image from {input_path}"
+        if not is_correct_size(resized_frame, FRAME_SIZE):
+            log_event(f"Post-resize check failed. Image is {resized_frame.shape[:2]}, expected {FRAME_SIZE} for {input_path}", ROOT_OUTPUT, level="ERROR")
+            return "resize_failed"
 
         # Save the image as JPG with quality 95
-        cv2.imwrite(str(output_image_path), resized, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+        cv2.imwrite(str(output_image_path), resized_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
         mark_as_done(rel_video_path)
         return "success"
 
     except Exception as e:
-        log_error(f"Failed on {e}: Exception Error at file {input_path}",ROOT_OUTPUT)
-        return f"Exception Error at {input_path}"
+        log_event(f"Unhandled exception for {input_path}: {e}", ROOT_OUTPUT, level="ERROR")
+        return "exception_error"
     
 
     #### MAIN ######
@@ -353,7 +357,8 @@ if __name__ == "__main__":
         )
     
     summary = Counter(results)
-    print("\nSummary:")
+    print("\n--- Processing Summary ---")
+
     for status, count in summary.items():
         print(f"{status}: {count}")
 

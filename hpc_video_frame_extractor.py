@@ -29,6 +29,8 @@ from pathlib import Path
 from multiprocessing import Pool, cpu_count
 from tqdm import tqdm
 
+from local_video_frame_extractor import log_event
+
 VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch')
 VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
@@ -42,8 +44,8 @@ BASE_TMP_DIR = Path(TMPDIR_PATH_STR)
 SLURM_JOB_ID = os.environ.get('SLURM_JOB_ID', 'local_run')
 LOCAL_WORK_DIR = BASE_TMP_DIR / f"video_processing_{SLURM_JOB_ID}"
 
-FRAME_SIZE = (896, 896)
-VIDEOS_PER_CHUNK = 16000  # 960GB SSD
+FRAME_SIZE = (2944,2944) # Extract at native resolution
+VIDEOS_PER_CHUNK = 10000  # 960GB SSD , TO BE TUNED
 
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_COPY_RETRIES = 3
@@ -66,7 +68,7 @@ def is_valid_video(total_frames) -> bool:
 def is_valid_frame(frame) -> bool:
     return frame is not None and frame.size > 0
 
-def is_correct_size(image, expected_size=(896, 896)) -> bool:
+def is_correct_size(image, expected_size) -> bool:
     return image.shape[0] == expected_size[0] and image.shape[1] == expected_size[1]
 
 def is_greyscale(image) -> bool:
@@ -154,7 +156,6 @@ def copy_videos_to_local(video_chunk: list, local_input: Path, scratch_input: Pa
         local_video_path.parent.mkdir(parents=True, exist_ok=True)
     
     # Copy files (could parallelize this further if needed)
-    copied_count = 0
     failed_copies = []
     
     for rel_video_path in tqdm(video_chunk, desc="Copying videos to local SSD..."):
@@ -276,14 +277,22 @@ def process_video_local(rel_video_path: Path) -> tuple:
         if is_greyscale(frame):
             return ('greyscale', {'base_name': base_name, 'date': date, 'hour': hour, 'minute': minute_str.zfill(2)})
 
-        resized = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
+        if frame.shape[:2] != FRAME_SIZE:
+            resized_frame = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
+            status_to_return = 'success_resized'
+            data_to_return = {'base_name': base_name, 'original_shape': f"{original_shape[0]}x{original_shape[1]}"}
+        else:
+            resized_frame = frame.copy()
+            status_to_return = 'success'
+            data_to_return = None
 
-        if not is_correct_size(resized, FRAME_SIZE):
+
+        if not is_correct_size(resized_frame, FRAME_SIZE):
             return ('error_resize', str(rel_video_path))
 
         # Save the final image as JPEG
-        cv2.imwrite(str(output_image_path), resized, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
-        return ('success', None)
+        cv2.imwrite(str(output_image_path), resized_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+        return (status_to_return, data_to_return)
 
     except Exception as e:
         return ('error_exception', f"{rel_video_path}: {str(e)}")
