@@ -20,7 +20,7 @@
 ## --- Tunable Per-Worker Parameters ---
 #SBATCH --cpus-per-task=24
 #SBATCH --mem=128G
-#SBATCH --time=02:00:00 # Estimate this after a small-scale test run
+#SBATCH --time=01:30:00 
 
 
 #SBATCH --output=slurm_vllm_server_%j.out
