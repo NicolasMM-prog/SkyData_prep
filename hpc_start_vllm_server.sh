@@ -8,6 +8,7 @@
 #SBATCH --clusters=genius
 #SBATCH --job-name=vllm_server_inference
 #SBATCH --partition=gpu_v100         # Request a node from the V100 partition
+#SBATCH --account=intro_vsc37618           # Your VSC account
 
 # --- Primary Scaling Parameter: Number of Workers ---
 #SBATCH --array=1-100
