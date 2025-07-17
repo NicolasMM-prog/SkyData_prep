@@ -11,7 +11,7 @@
 #SBATCH --account=intro_vsc37618           # Your VSC account
 
 # --- Primary Scaling Parameter: Number of Workers ---
-#SBATCH --array=1-100
+#SBATCH --array=1-10
 
 # --- Per-Worker Resource Configuration ---
 #SBATCH --nodes=1
