@@ -16,12 +16,12 @@
 # --- Per-Worker Resource Configuration ---
 #SBATCH --nodes=1s
 #SBATCH --ntasks=1 # this is the amount of times the slurm script is run, not the number of workers
-#SBATCH --gpus-per-node=2
+#SBATCH --gpus-per-node=1
 
 ## --- Tunable Per-Worker Parameters ---
-#SBATCH --cpus-per-task=18
+#SBATCH --cpus-per-task=9
 #SBATCH --mem=80G
-#SBATCH --time=00:30:00
+#SBATCH --time=01:00:00
 
 
 #SBATCH --output=slurm_vllm_server_%j.out
@@ -79,7 +79,7 @@ python -m vllm.entrypoints.openai.api_server \
     --host "${VLLM_HOST}" \
     --max-model-len 8192 \
     --port ${VLLM_PORT} \
-    --tensor-parallel-size 2 &
+    --tensor-parallel-size 1 &
 
 # Capture the Process ID (PID) of the server so we can stop it later
 SERVER_PID=$!
