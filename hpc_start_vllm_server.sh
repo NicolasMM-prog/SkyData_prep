@@ -11,10 +11,10 @@
 #SBATCH --account=intro_vsc37618           # Your VSC account
 
 # --- Primary Scaling Parameter: Number of Workers ---
-#SBATCH --array=0-9   
+#SBATCH --array=0-0
 
 # --- Per-Worker Resource Configuration ---
-#SBATCH --nodes=1
+#SBATCH --nodes=1s
 #SBATCH --ntasks=1 # this is the amount of times the slurm script is run, not the number of workers
 #SBATCH --gpus-per-node=2
 
