@@ -153,7 +153,7 @@ async def process_image_vllm(session: aiohttp.ClientSession,
     """
 
     json_payload = {
-        "model": "Qwen/Qwen2.5-VL-7B-Instruct", # Must match the model loaded by the server
+        "model": "Qwen/Qwen2-VL-7B-Instruct", # Must match the model loaded by the server
         "messages": [
             {
                 "role": "user",
