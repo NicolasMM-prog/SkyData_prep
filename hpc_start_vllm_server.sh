@@ -11,15 +11,15 @@
 #SBATCH --account=intro_vsc37618           # Your VSC account
 
 # --- Primary Scaling Parameter: Number of Workers ---
-#SBATCH --array=0-0
+#SBATCH --array=0-10
 
 # --- Per-Worker Resource Configuration ---
 #SBATCH --nodes=1
 #SBATCH --ntasks=1 
-#SBATCH --gpus-per-node=1
+#SBATCH --gpus-per-node=2
 
 ## --- Tunable Per-Worker Parameters ---
-#SBATCH --cpus-per-task=4
+#SBATCH --cpus-per-task=18
 #SBATCH --mem=80G
 #SBATCH --time=00:30:00
 
@@ -36,7 +36,7 @@
 # ========================================================================
 
 module purge 
-module load cluster/genius/gpu_v100
+module load cluster/genius/gpu_p100
 module load GCCcore/13.2.0
 
 module load Python/3.11.5-GCCcore-13.2.0
@@ -45,7 +45,7 @@ echo "Python and CUDA module loaded"
 
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
-readonly VENV_NAME="venv_gpu_v100"
+readonly VENV_NAME="venv_gpu_p100"
 readonly PYTHON_SCRIPT="hpc_run_inference_client.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk000/images"
 
@@ -79,7 +79,7 @@ python -m vllm.entrypoints.openai.api_server \
     --host "${VLLM_HOST}" \
     --max-model-len 8192 \
     --port ${VLLM_PORT} \
-    --tensor-parallel-size 1 &
+    --tensor-parallel-size 2 &
 
 # Capture the Process ID (PID) of the server so we can stop it later
 SERVER_PID=$!
