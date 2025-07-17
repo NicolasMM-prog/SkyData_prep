@@ -79,7 +79,7 @@ python -m vllm.entrypoints.openai.api_server \
     --host "${VLLM_HOST}" \
     --max-model-len 8192 \
     --port ${VLLM_PORT} \
-    --tensor-parallel-size 2 &
+    --tensor-parallel-size 1 &
 
 # Capture the Process ID (PID) of the server so we can stop it later
 SERVER_PID=$!
