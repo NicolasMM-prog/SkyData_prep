@@ -14,7 +14,7 @@
 #SBATCH --array=0-0
 
 # --- Per-Worker Resource Configuration ---
-#SBATCH --nodes=1s
+#SBATCH --nodes=1
 #SBATCH --ntasks=1 # this is the amount of times the slurm script is run, not the number of workers
 #SBATCH --gpus-per-node=1
 
@@ -36,16 +36,16 @@
 # ========================================================================
 
 module purge 
-module load cluster/genius/gpu_p100
+module load cluster/wice/gpu_1100
 module load GCCcore/13.2.0
 
-module load Python/3.11.5-GCCcore-13.2.0
+module load Python/3.12.3-GCCcore-13.3.0
 module load CUDA/12.4.0
 echo "Python and CUDA module loaded"
 
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
-readonly VENV_NAME="venv_gpu_p100"
+readonly VENV_NAME="venv_gpu_a100"
 readonly PYTHON_SCRIPT="hpc_run_inference_client.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk000/images"
 
@@ -53,8 +53,16 @@ readonly MODEL_NAME="Qwen/Qwen2-VL-7B-Instruct"
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
 readonly VLLM_PORT=8000
 
+readonly MY_CACHE_DIR="/lustre1/scratch/376/vsc37618/triton_cache"
+
+
 source "${PROJECT_DIR}/${VENV_NAME}/bin/activate"
 echo "Virtual environment activated."
+
+mkdir -p "${MY_CACHE_DIR}"
+export TRITON_CACHE_DIR="${MY_CACHE_DIR}"
+
+echo "Triton cache directory set to: ${TRITON_CACHE_DIR}"
     
 
 # =======================================================================
