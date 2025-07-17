@@ -16,12 +16,12 @@
 # --- Per-Worker Resource Configuration ---
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --gpus-per-node=2
+#SBATCH --gpus-per-node=1
 
 ## --- Tunable Per-Worker Parameters ---
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=4
 #SBATCH --mem=80G
-#SBATCH --time=01:00:00 
+#SBATCH --time=00:30:00
 
 
 #SBATCH --output=slurm_vllm_server_%j.out
