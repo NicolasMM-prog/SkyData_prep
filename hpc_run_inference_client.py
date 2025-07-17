@@ -43,7 +43,7 @@ VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch') # Use $VSC_SCR
 VSC_DATA_PATH = Path(VSC_DATA_PATH_STR)
 VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
-DB_ROOT = Path(r"/lustre1/scratch/leuven/376/vsc37618/output_frames")
+DB_ROOT = Path(r"/lustre1/scratch/376/vsc37618/output_frames")
 OUTPUT_ROOT = DB_ROOT.parent
 
 
