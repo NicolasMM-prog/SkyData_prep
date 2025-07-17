@@ -31,7 +31,7 @@ from functools import partial
 
 # --- Configuration --- 
 
-MODEL_NAME = "Qwen2.5-VL-7B-Instruct"
+MODEL_NAME = "Qwen2-VL-7B-Instruct"
 MAX_CONCURRENT_REQUESTS = 16 # number of simultaneous requests to the vLLM server
 RETRY_ATTEMPTS = 3
 
@@ -153,7 +153,7 @@ async def process_image_vllm(session: aiohttp.ClientSession,
     """
 
     json_payload = {
-        "model": "Qwen/Qwen2-VL-7B-Instruct", # Must match the model loaded by the server
+        "model": MODEL_NAME, # Must match the model loaded by the server
         "messages": [
             {
                 "role": "user",
