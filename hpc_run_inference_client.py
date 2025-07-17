@@ -197,7 +197,6 @@ async def process_image_vllm(session: aiohttp.ClientSession,
 
     cloudiness_index = extract_cloudiness_index(answer_content, image_path)
     if cloudiness_index is None:
-        cloudiness_index = "N/A"
         await log_error(f"Failed to extract cloudiness index from LLM answer for {image_path.name}. Answer was: {answer_content}")
 
 
