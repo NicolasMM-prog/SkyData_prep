@@ -36,14 +36,14 @@
 # ========================================================================
 
 module purge 
-module load cluster/wice/interactive
+module load cluster/wice/gpu_v100
 module load Python/3.11.5-GCCcore-13.2.0
 module load CUDA/12.4.0
 echo "Python and CUDA module loaded"
 
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
-readonly VENV_NAME="venv_interactive"
+readonly VENV_NAME="venv_gpu_v100"
 readonly PYTHON_SCRIPT="hpc_run_inference_client.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames"
 
