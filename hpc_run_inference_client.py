@@ -31,7 +31,7 @@ from functools import partial
 
 # --- Configuration --- 
 
-MODEL_NAME = "Qwen2-VL-7B-Instruct"
+MODEL_NAME = "Qwen/Qwen2-VL-7B-Instruct"
 MAX_CONCURRENT_REQUESTS = 16 # number of simultaneous requests to the vLLM server
 RETRY_ATTEMPTS = 3
 
