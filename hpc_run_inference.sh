@@ -20,7 +20,7 @@
 
 ## --- Tunable Per-Worker Parameters ---
 #SBATCH --cpus-per-task=9
-#SBATCH --mem=80G
+#SBATCH --mem=100G
 #SBATCH --time=01:00:00
 
 
