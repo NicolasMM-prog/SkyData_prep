@@ -36,7 +36,7 @@
 # ========================================================================
 
 module purge 
-module load cluster/wice/gpu_1100
+module load cluster/wice/gpu_a100
 module load GCCcore/13.2.0
 
 module load Python/3.12.3-GCCcore-13.3.0
