@@ -233,7 +233,7 @@ async def main():
     parser.add_argument("--vllm_port", type=int, default=8000, help="Port of the vLLM server.")
     parser.add_argument("--num_images", type=int, default=None, help="Optional: Number of images to process from the chunk for this run.")
     parser.add_argument("--db_root", type=Path, default=DB_ROOT, help="Root directory of the image database.")
-
+ 
     args = parser.parse_args()
 
     # Arguments for Slurm job array processing 

@@ -37,7 +37,7 @@
 
 module purge 
 module load cluster/wice/gpu_a100
-module load GCCcore/13.2.0
+module load GCCcore/13.3.0
 
 module load Python/3.12.3-GCCcore-13.3.0
 module load CUDA/12.4.0
@@ -47,7 +47,7 @@ echo "Python and CUDA module loaded"
 
 readonly MODEL_API_NAME="Qwen/Qwen2-VL-72B-Instruct"
 readonly TENSOR_PARALLEL_SIZE=1
-readonly NUM_IMAGES = 628 # Number of images to process per worker - for TESTING 
+readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
 readonly VENV_NAME="venv_gpu_a100"
@@ -100,7 +100,7 @@ sleep 45
 
 # --- Step 3: Run the Python Client in the Foreground ---
 echo "INFO: Starting Python inference client..."
-python "${PROJECT_DIR}/${PYTHON_SCRIPT}" \
+python "${PROJECT_DIR}/"${src}"/${PYTHON_SCRIPT}" \
     --vllm_host "${VLLM_HOST}" \
     --vllm_port ${VLLM_PORT} \
     --llm_model "${MODEL_API_NAME}" \
@@ -122,4 +122,4 @@ echo
 
 echo "================================================="
 echo "  WORKER TASK ${SLURM_ARRAY_TASK_ID} COMPLETE"
-echo "================================================="```
+echo "================================================="
