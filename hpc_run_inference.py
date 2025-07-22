@@ -31,11 +31,11 @@ from functools import partial
 
 # --- Configuration --- 
 
-MODEL_NAME_FOR_API = "Qwen/Qwen2-VL-7B-Instruct"
+
 
 MAX_CONCURRENT_REQUESTS = 16 # number of simultaneous requests to the vLLM server
 RETRY_ATTEMPTS = 3
-MODEL_NAME = MODEL_NAME_FOR_API.replace("/", "-")
+
 
 # --- Paths ---
 
@@ -43,14 +43,6 @@ VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch')
 VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
 DB_ROOT = VSC_SCRATCH_PATH / "output_frames"
-
-OUTPUT_ROOT = DB_ROOT.parent
-
-RESULTS_DIR = OUTPUT_ROOT / "results"
-
-DB_PATH = RESULTS_DIR / f"{MODEL_NAME}_cloudiness_results.duckdb"
-
-ERROR_LOG_PATH = RESULTS_DIR / f"{MODEL_NAME}_vLLM_inference_pipeline_errors.log"
 
 # vLLM API URL and Error Lock
 
@@ -119,8 +111,7 @@ def extract_cloudiness_index(answer: str | None, image_path: Path) -> float | No
 async def process_image_vllm(session: aiohttp.ClientSession, 
                              image_path: Path,
                              vllm_api_url: str, 
-                             db_path: Path, 
-                             error_log_path: Path):
+                             db_path: Path):
     """
     Async worker function that sends a single image to the vLLM server and writes the result to duckDB.
     """
@@ -236,17 +227,24 @@ async def main():
 
     parser = argparse.ArgumentParser(description="vLLM Inference Client for Cloudiness Index")
     parser.add_argument("--vllm_host", type=str, required=True, help="Hostname or IP address of the vLLM server.")
+    parser.add_argument("--llm_model", type=str, required=True, help="LLM model name (e.g. Qwen/Qwen2-VL-7B-Instruct) to use for inference.")
     parser.add_argument("--vllm_port", type=int, default=8000, help="Port of the vLLM server.")
     parser.add_argument("--num_images", type=int, default=100, help="Number of images to process for this run.")
     parser.add_argument("--db_root", type=Path, default=DB_ROOT, help="Root directory of the image database.")
     args = parser.parse_args()
 
+    model_name_for_api = args.llm_model
+    model_name = model_name_for_api.replace("/", "-")  # Replace slashes for file naming
+
+
     vllm_api_url = f"http://{args.vllm_host}:{args.vllm_port}/v1/chat/completions"
+    
     output_root = args.db_root.parent
-    db_path = output_root / f"{MODEL_NAME}_cloudiness_results.duckdb"
-    error_log_path = output_root / f"{MODEL_NAME}_vLLM_inference_pipeline_errors.log"
+    db_path = output_root / "results" / f"{model_name}_cloudiness_results.duckdb"
+    error_log_path = output_root / "results" / f"{model_name}_vLLM_inference_pipeline_errors.log"
 
     print(f"--- Configuration ---")
+    print(f"LLM Model: {model_name_for_api}")
     print(f"VLLM Server URL: {vllm_api_url}")
     print(f"Image Database Root: {args.db_root}")
     print(f"Output DuckDB Path: {db_path}")

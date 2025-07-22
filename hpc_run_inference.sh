@@ -46,10 +46,12 @@ echo "Python and CUDA module loaded"
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
 readonly VENV_NAME="venv_gpu_a100"
+
 readonly PYTHON_SCRIPT="hpc_run_inference_client.py"
+
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk000/images"
 
-readonly MODEL_NAME="Qwen/Qwen2-VL-7B-Instruct"
+readonly MODEL_API_NAME="Qwen/Qwen2-VL-7B-Instruct"
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
 readonly VLLM_PORT=8000
 
@@ -82,8 +84,7 @@ echo "--------------------------------"
 
 # --- Step 2: Start vLLM Server as a Background Process ---
 echo "INFO: Starting vLLM server for model [${MODEL_NAME}]..."
-python -m vllm.entrypoints.openai.api_server \
-    --model "${MODEL_NAME}" \
+vllm serve  "${MODEL_API_NAME}" \
     --host "${VLLM_HOST}" \
     --max-model-len 8192 \
     --port ${VLLM_PORT} \
@@ -102,6 +103,7 @@ echo "INFO: Starting Python inference client..."
 python "${PROJECT_DIR}/${PYTHON_SCRIPT}" \
     --vllm_host "${VLLM_HOST}" \
     --vllm_port ${VLLM_PORT} \
+    --llm_model "${MODEL_API_NAME}" \
     --db_root "${DB_ROOT_PATH}" \
     --task_id ${SLURM_ARRAY_TASK_ID} \
     --total_tasks ${SLURM_ARRAY_TASK_COUNT}
