@@ -54,7 +54,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=48
 #SBATCH --mem=200G
-#SBATCH --time=00:05:00
+#SBATCH --time=01:00:00
 #SBATCH --account=intro_vsc37618
 #SBATCH --array=0-9 
 

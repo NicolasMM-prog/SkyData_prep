@@ -13,8 +13,8 @@
 module load Python/3.12.3-GCCcore-13.3.0
 
 # --- Configuration ---
-INPUT_PATH="/lustre1/scratch/leuven/376/vsc37618/input_videos"
-OUTPUT_PATH="/lustre1/scratch/leuven/376/vsc37618/input_videos"
+INPUT_PATH="/lustre1/scratch/376/vsc37618/input_videos"
+OUTPUT_PATH="/lustre1/scratch/376/vsc37618/input_videos"
 
 # --- Execution ---
 echo "--- Robust Dataset Minute Analysis Job ---"
