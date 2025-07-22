@@ -44,17 +44,17 @@ module load CUDA/12.4.0
 echo "Python and CUDA module loaded"
 
 
+
+readonly MODEL_API_NAME="Qwen/Qwen2-VL-72B-Instruct"
+readonly TENSOR_PARALLEL_SIZE=1
+readonly NUM_IMAGES = 628 # Number of images to process per worker - for TESTING 
+
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
 readonly VENV_NAME="venv_gpu_a100"
-
 readonly PYTHON_SCRIPT="hpc_run_inference_client.py"
-
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk000/images"
-
-readonly MODEL_API_NAME="Qwen/Qwen2-VL-7B-Instruct"
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
 readonly VLLM_PORT=8000
-
 readonly MY_CACHE_DIR="/lustre1/scratch/376/vsc37618/triton_cache"
 
 
@@ -88,7 +88,7 @@ vllm serve  "${MODEL_API_NAME}" \
     --host "${VLLM_HOST}" \
     --max-model-len 8192 \
     --port ${VLLM_PORT} \
-    --tensor-parallel-size 1 &
+    --tensor-parallel-size ${TENSOR_PARALLEL_SIZE} &
 
 # Capture the Process ID (PID) of the server so we can stop it later
 SERVER_PID=$!
@@ -105,8 +105,9 @@ python "${PROJECT_DIR}/${PYTHON_SCRIPT}" \
     --vllm_port ${VLLM_PORT} \
     --llm_model "${MODEL_API_NAME}" \
     --db_root "${DB_ROOT_PATH}" \
-    --task_id ${SLURM_ARRAY_TASK_ID} \
-    --total_tasks ${SLURM_ARRAY_TASK_COUNT}
+    --worker_id 1 \                             # THIS SHOULD BE SET TO THE SLURM ARRAY TASK ID !!!!! 
+    --total_workers 1  \
+    --num_images ${NUM_IMAGES}                         # THIS SHOULD BE SET TO THE TOTAL NUMBER OF WORKERS IN THE SLURM ARRAY !!!!!
 echo "INFO: Python client has finished its work."
 
 

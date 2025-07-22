@@ -51,12 +51,12 @@ ERROR_LOG_LOCK = asyncio.Lock()
 
 # --- Utility Functions --- 
 
-async def log_error(message: str):
+async def log_error(error_log_path: Path, message: str):
     """
     Log an error message to a centralized log file.
     """
     async with ERROR_LOG_LOCK:
-        with ERROR_LOG_PATH.open("a") as log_file:
+        with error_log_path.open("a") as log_file:
             log_file.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {message}\n\n")
 
 
@@ -72,7 +72,7 @@ def get_all_image_paths(db_root: Path) -> list[Path]: # Improvement? Extracting 
     print(f"Found {len(paths)} images in {db_root}")
     return paths
 
-def image_to_base64(image_path: Path) -> str:
+def image_to_base64(error_log_path: Path, image_path: Path) -> str:
     """
     Convert an image file to a base64 encoded string.
     """
@@ -80,7 +80,7 @@ def image_to_base64(image_path: Path) -> str:
         with image_path.open("rb") as image_file:
             return base64.b64encode(image_file.read()).decode('utf-8')
     except Exception as e:
-        asyncio.run(log_error(f"Failed to read image {image_path}: {e}"))
+        asyncio.run(log_error(error_log_path, f"Failed to read image {image_path}: {e}"))
         return ""
     
 def extract_cloudiness_index(answer: str | None, image_path: Path) -> float | None:
@@ -111,16 +111,18 @@ def extract_cloudiness_index(answer: str | None, image_path: Path) -> float | No
 async def process_image_vllm(session: aiohttp.ClientSession, 
                              image_path: Path,
                              vllm_api_url: str, 
-                             db_path: Path):
+                             db_path: Path,
+                             error_log_path: Path,
+                             model_name_for_api: str) -> None:
     """
     Async worker function that sends a single image to the vLLM server and writes the result to duckDB.
     """
 
 
     try:
-        base64_image = image_to_base64(image_path)
+        base64_image = image_to_base64(error_log_path,image_path)
     except Exception as e:
-        await log_error(f"Failed to read or encode image {image_path.name} | Error: {e}")
+        await log_error(error_log_path, f"Failed to read or encode image {image_path.name} | Error: {e}")
         return 
     
     prompt = f"""
@@ -146,7 +148,7 @@ async def process_image_vllm(session: aiohttp.ClientSession,
     """
 
     json_payload = {
-        "model": MODEL_NAME_FOR_API, # Must match the model loaded by the server
+        "model": model_name_for_api, # Must match the model loaded by the server
         "messages": [
             {
                 "role": "user",
@@ -177,10 +179,10 @@ async def process_image_vllm(session: aiohttp.ClientSession,
                     answer_content = data['choices'][0]['message']['content']
                     break
                 else:
-                    await log_error(f"API Error for {image_path}: Status {response.status}, Body {await response.text()}")
+                    await log_error(error_log_path, f"API Error for {image_path}: Status {response.status}, Body {await response.text()}")
                 
         except aiohttp.ClientError as e:
-            await log_error(f"Network error for {image_path}: {e}")
+            await log_error(error_log_path, f"Network error for {image_path}: {e}")
 
         if attempt < RETRY_ATTEMPTS - 1:
             await asyncio.sleep(2 ** attempt)        
@@ -190,7 +192,7 @@ async def process_image_vllm(session: aiohttp.ClientSession,
 
     cloudiness_index = extract_cloudiness_index(answer_content, image_path)
     if cloudiness_index is None:
-        await log_error(f"Failed to extract cloudiness index from LLM answer for {image_path.name}. Answer was: {answer_content}")
+        await log_error(error_log_path, f"Failed to extract cloudiness index from LLM answer for {image_path.name}. Answer was: {answer_content}")
 
 
     # Connect to the DuckDB database and write the result
@@ -207,7 +209,7 @@ async def process_image_vllm(session: aiohttp.ClientSession,
             """, (unique_id, cloudiness_index, str(image_path)))
 
     except Exception as e:
-        await log_error(f"Database write failed for {image_path.name}: {e}")
+        await log_error(error_log_path, f"Database write failed for {image_path.name}: {e}")
         return
 
 
@@ -229,9 +231,15 @@ async def main():
     parser.add_argument("--vllm_host", type=str, required=True, help="Hostname or IP address of the vLLM server.")
     parser.add_argument("--llm_model", type=str, required=True, help="LLM model name (e.g. Qwen/Qwen2-VL-7B-Instruct) to use for inference.")
     parser.add_argument("--vllm_port", type=int, default=8000, help="Port of the vLLM server.")
-    parser.add_argument("--num_images", type=int, default=100, help="Number of images to process for this run.")
+    parser.add_argument("--num_images", type=int, default=None, help="Optional: Number of images to process from the chunk for this run.")
     parser.add_argument("--db_root", type=Path, default=DB_ROOT, help="Root directory of the image database.")
+
     args = parser.parse_args()
+
+    # Arguments for Slurm job array processing 
+
+    parser.add_argument("--worker_id", type=int, required=True, help="The Slurm array task ID for this worker.")
+    parser.add_argument("--total_workers", type=int, required=True, help="The total number of workers in the Slurm array.")
 
     model_name_for_api = args.llm_model
     model_name = model_name_for_api.replace("/", "-")  # Replace slashes for file naming
@@ -287,7 +295,12 @@ async def main():
     async def process_with_semaphore(session, image_path):
         async with semaphore:
             # Use partial to pass the now-dynamic arguments
-            task_func = partial(process_image_vllm, vllm_api_url=vllm_api_url, db_path=db_path, error_log_path=error_log_path)
+            task_func = partial(process_image_vllm, 
+                                vllm_api_url=vllm_api_url, 
+                                db_path=db_path, 
+                                error_log_path=error_log_path, 
+                                model_name_for_api=model_name_for_api)
+            
             return await task_func(session, image_path)
     # --- Async concurrent processing ---
 
