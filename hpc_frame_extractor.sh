@@ -52,11 +52,11 @@
 #SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=48
+#SBATCH --cpus-per-task=24
 #SBATCH --mem=200G
 #SBATCH --time=01:00:00
 #SBATCH --account=intro_vsc37618
-#SBATCH --array=0-9 
+#SBATCH --array=0-0
 
 #SBATCH --output=slurm_logs/test_video_processing_%A_%a.out
 #SBATCH --error=slurm_logs/test_video_processing_%A_%a.err

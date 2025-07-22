@@ -27,7 +27,7 @@ echo "Environment ready."
 
 # --- Script Execution ---
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/"
-readonly PYTHON_SCRIPT="hpc_video_frame_extractor.py"
+readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
 
 cd "$SCRIPT_DIR"
 
