@@ -7,7 +7,7 @@
 
 #SBATCH --clusters=wice
 #SBATCH --job-name=vllm_server_inference
-#SBATCH --partition=gpu_a100         # Request a node from the V100 partition
+#SBATCH --partition=gpu_h100         # Request a node from the V100 partition
 #SBATCH --account=intro_vsc37618           # Your VSC account
 
 # --- Primary Scaling Parameter: Number of Workers ---
@@ -21,7 +21,7 @@
 ## --- Tunable Per-Worker Parameters ---
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=100G
-#SBATCH --time=01:00:00
+#SBATCH --time=00:30:00
 
 
 #SBATCH --output=slurm_vllm_server_%j.out
