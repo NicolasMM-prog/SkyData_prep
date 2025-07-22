@@ -274,8 +274,10 @@ def process_video_local(rel_video_path: Path) -> tuple:
 
         if is_greyscale(frame):
             return ('greyscale', {'base_name': base_name, 'date': date, 'hour': hour, 'minute': minute_str.zfill(2)})
+        
+        original_shape = frame.shape[:2]
 
-        if frame.shape[:2] != FRAME_SIZE:
+        if original_shape != FRAME_SIZE:
             resized_frame = cv2.resize(frame, FRAME_SIZE, interpolation=cv2.INTER_LANCZOS4)
             status_to_return = 'success_resized'
             data_to_return = {'base_name': base_name, 'original_shape': f"{original_shape[0]}x{original_shape[1]}"}
