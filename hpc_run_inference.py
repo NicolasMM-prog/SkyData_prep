@@ -46,9 +46,11 @@ DB_ROOT = VSC_SCRATCH_PATH / "output_frames"
 
 OUTPUT_ROOT = DB_ROOT.parent
 
-DB_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_cloudiness_results.duckdb"
+RESULTS_DIR = OUTPUT_ROOT / "results"
 
-ERROR_LOG_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_vLLM_inference_pipeline_errors.log"
+DB_PATH = RESULTS_DIR / f"{MODEL_NAME}_cloudiness_results.duckdb"
+
+ERROR_LOG_PATH = RESULTS_DIR / f"{MODEL_NAME}_vLLM_inference_pipeline_errors.log"
 
 # vLLM API URL and Error Lock
 
