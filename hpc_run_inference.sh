@@ -51,6 +51,7 @@ readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
 readonly VENV_NAME="venv_gpu_a100"
+readonly SRC_DIR="src"
 readonly PYTHON_SCRIPT="hpc_run_inference.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk000/images"
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
@@ -124,7 +125,7 @@ echo "Monitoring started with PID: ${MONITOR_PID}"
 # ========================================================================
 
 echo "INFO: Starting Python inference client..."
-python "${PROJECT_DIR}/${"src"}/${PYTHON_SCRIPT}" \
+python "${PROJECT_DIR}/${SRC_DIR}/${PYTHON_SCRIPT}" \
     --vllm_host "${VLLM_HOST}" \
     --vllm_port ${VLLM_PORT} \
     --llm_model "${MODEL_API_NAME}" \
