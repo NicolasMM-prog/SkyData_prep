@@ -81,8 +81,6 @@ echo "--------------------------------"
 # --- Start the vLLM Server ---
 # ========================================================================
 
-
-# --- Step 2: Start vLLM Server as a Background Process ---
 echo "INFO: Starting vLLM server for model [${MODEL_NAME}]..."
 vllm serve  "${MODEL_API_NAME}" \
     --host "${VLLM_HOST}" \
@@ -97,8 +95,34 @@ echo "Server started with PID: $SERVER_PID"
 echo "Waiting 45 seconds for server to load model..." 
 sleep 45
 
+# ==============================================================================
+#                       --- BACKGROUND MONITORING ---
+# ==============================================================================
+readonly MONITOR_LOG="${PROJECT_DIR}/monitoring_job_${SLURM_JOB_ID}.log"
 
-# --- Step 3: Run the Python Client in the Foreground ---
+echo "--- STARTING BACKGROUND MONITORING ---"
+echo "Monitoring output will be written to ${MONITOR_LOG}"
+
+# This loop will run in the background. It will run 'nvidia-smi' and 'top'
+# every 10 seconds and append the output to our log file.
+while true; do
+    echo "--- TIMESTAMP: $(date) ---" >> "${MONITOR_LOG}"
+    nvidia-smi >> "${MONITOR_LOG}" # Report on GPU usage
+    echo >> "${MONITOR_LOG}" 
+    top -b -n 1 | head -n 20 >> "${MONITOR_LOG}" # Report on top CPU/Memory processes (b=batch mode, n=1 iteration)
+    echo "---------------------------------" >> "${MONITOR_LOG}"
+    sleep 10
+done &
+
+
+# Capture the Process ID (PID) of our monitoring loop so we can stop it later
+MONITOR_PID=$!
+echo "Monitoring started with PID: ${MONITOR_PID}"
+
+# =======================================================================
+# --- Run the Python Client (The Main Workload) ---
+# ========================================================================
+
 echo "INFO: Starting Python inference client..."
 python "${PROJECT_DIR}/"${src}"/${PYTHON_SCRIPT}" \
     --vllm_host "${VLLM_HOST}" \
@@ -110,16 +134,38 @@ python "${PROJECT_DIR}/"${src}"/${PYTHON_SCRIPT}" \
     --num_images ${NUM_IMAGES}                         # THIS SHOULD BE SET TO THE TOTAL NUMBER OF WORKERS IN THE SLURM ARRAY !!!!!
 echo "INFO: Python client has finished its work."
 
+# ==============================================================================
+#                           --- CLEANUP ---
+# ==============================================================================
+
+echo "--- CLEANING UP PROCESSES ---"
+
+# --- Step 1: Stop the background monitoring ---
+echo "Stopping monitoring process (PID: ${MONITOR_PID})..."
+kill ${MONITOR_PID}
 
 
-# --- Step 4: Cleanup ---
-echo "INFO: Shutting down vLLM server (PID: ${SERVER_PID})..."
+# --- Step 2: Stop the vLLM server ---
+echo "Stopping vLLM server (PID: ${SERVER_PID})..."
 kill ${SERVER_PID}
-wait ${SERVER_PID} # Wait for the server process to terminate
-echo "INFO: Server has been shut down." 
-echo
+wait ${SERVER_PID}
 
+echo "--- PROCESSES CLEANED UP ---"
 
-echo "================================================="
-echo "  WORKER TASK ${SLURM_ARRAY_TASK_ID} COMPLETE"
-echo "================================================="
+# ==============================================================================
+#                        --- FINAL REPORTING ---
+# ==============================================================================
+
+echo "========================================================================="
+echo "               PERFORMANCE MONITORING REPORT"
+echo "========================================================================="
+
+cat "${MONITOR_LOG}"
+echo "========================================================================="
+echo "                END OF PERFORMANCE REPORT"
+echo "========================================================================="
+
+# Clean up the temporary monitoring log file
+rm "${MONITOR_LOG}"
+
+echo "Job complete."
