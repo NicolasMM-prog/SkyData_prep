@@ -39,17 +39,16 @@ MODEL_NAME = MODEL_NAME_FOR_API.replace("/", "-")
 
 # --- Paths ---
 
-VSC_DATA_PATH_STR = os.environ.get('VSC_DATA', '.') # Use $VSC_DATA for permanent storage
-VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch') # Use $VSC_SCRATCH for outputs
-
-VSC_DATA_PATH = Path(VSC_DATA_PATH_STR)
+VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch')
 VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
-DB_ROOT = Path(r"/lustre1/scratch/376/vsc37618/output_frames")
+DB_ROOT = VSC_SCRATCH_PATH / "output_frames"
+
 OUTPUT_ROOT = DB_ROOT.parent
 
-
 DB_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_cloudiness_results.duckdb"
+
+ERROR_LOG_PATH = OUTPUT_ROOT / f"{MODEL_NAME}_vLLM_inference_pipeline_errors.log"
 
 # vLLM API URL and Error Lock
 
@@ -62,9 +61,8 @@ async def log_error(message: str):
     """
     Log an error message to a centralized log file.
     """
-    error_log_path = OUTPUT_ROOT / f"{MODEL_NAME}_vLLM_inference_pipeline_errors.log"
     async with ERROR_LOG_LOCK:
-        with error_log_path.open("a") as log_file:
+        with ERROR_LOG_PATH.open("a") as log_file:
             log_file.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {message}\n\n")
 
 

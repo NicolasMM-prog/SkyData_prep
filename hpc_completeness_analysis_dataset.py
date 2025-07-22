@@ -11,6 +11,14 @@ import argparse
 import logging
 from pathlib import Path
 
+# -- Define the root input directory and output directory for reports --
+
+VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch')
+VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
+
+INPUT_DIR_PATH = VSC_SCRATCH_PATH / "input_videos"
+
+
 # --- Data analysis: check for missing video files ---
 
 def check_video_completeness(root_input: Path, output_dir: Path, log_file: Path):
@@ -84,8 +92,8 @@ def check_video_completeness(root_input: Path, output_dir: Path, log_file: Path)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Finds missing minute-videos in an existing directory structure.")
-    parser.add_argument("--input_dir", type=Path, required=True, help="Path to the root of the video dataset.")
-    parser.add_argument("--output_dir", type=Path, required=True, help="Path to the directory to save reports and logs.")
+    parser.add_argument("--input_dir", type=Path, default=INPUT_DIR_PATH , required=True, help="Path to the root of the video dataset.")
+    parser.add_argument("--output_dir", type=Path, default=INPUT_DIR_PATH ,required=True, help="Path to the directory to save reports and logs.")
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
