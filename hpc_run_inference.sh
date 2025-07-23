@@ -43,6 +43,10 @@ module load Python/3.12.3-GCCcore-13.3.0
 module load CUDA/12.4.0
 echo "Python and CUDA module loaded"
 
+source "${PROJECT_DIR}/${VENV_NAME}/bin/activate"
+echo "Virtual environment activated."
+
+export multiprocessing_start_method=forkserver
 
 
 readonly MODEL_API_NAME="Qwen/Qwen2-VL-7B-Instruct"
@@ -59,8 +63,6 @@ readonly VLLM_PORT=8000
 readonly MY_CACHE_DIR="/lustre1/scratch/376/vsc37618/triton_cache"
 
 
-source "${PROJECT_DIR}/${VENV_NAME}/bin/activate"
-echo "Virtual environment activated."
 
 mkdir -p "${MY_CACHE_DIR}"
 export TRITON_CACHE_DIR="${MY_CACHE_DIR}"
@@ -89,7 +91,8 @@ vllm serve "${MODEL_API_NAME}" \
     --host "${VLLM_HOST}" \
     --max-model-len 8192 \
     --port ${VLLM_PORT} \
-    --tensor-parallel-size ${TENSOR_PARALLEL_SIZE} &
+    --tensor-parallel-size ${TENSOR_PARALLEL_SIZE} \
+    --disable-custom-all-reduce &
 
 # Capture the Process ID (PID) of the server so we can stop it later
 SERVER_PID=$!
