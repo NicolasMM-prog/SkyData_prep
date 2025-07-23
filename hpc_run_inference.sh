@@ -101,7 +101,7 @@ sleep 45
 # ==============================================================================
 #                       --- BACKGROUND MONITORING ---
 # ==============================================================================
-readonly MONITOR_LOG="${PROJECT_DIR}/monitoring_job_${SLURM_JOB_ID}.log"
+readonly MONITOR_LOG="${LOG_DIR}/monitoring_job_${SLURM_JOB_ID}.log"
 
 echo "--- STARTING BACKGROUND MONITORING ---"
 echo "Monitoring output will be written to ${MONITOR_LOG}"
