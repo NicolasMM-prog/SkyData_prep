@@ -57,14 +57,13 @@ readonly VENV_NAME="venv_gpu_h100"
 readonly SRC_DIR="src"
 readonly PYTHON_SCRIPT="hpc_run_inference.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_000/images"
-readonly RESULTS_DIR="${PROJECT_DIR}/results"
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
 readonly MODEL_NAME=$(echo "${MODEL_API_NAME}" | sed 's/\//-/g')
 readonly VLLM_PORT=8000
 readonly MY_CACHE_DIR="/lustre1/scratch/376/vsc37618/triton_cache"
 readonly RUN_ID=$(date +%Y%m%d_%H%M)
 
-readonly FINAL_OUTPUT_DIR="${PROJECT_DIR}/results/${MODEL_NAME}/${RUN_ID}"
+readonly RESULTS_DIR="${PROJECT_DIR}/results/${MODEL_NAME}/${RUN_ID}"
 
 # Create a unique Run ID
 
