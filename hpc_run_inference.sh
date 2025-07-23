@@ -43,8 +43,6 @@ module load Python/3.12.3-GCCcore-13.3.0
 module load CUDA/12.4.0
 echo "Python and CUDA module loaded"
 
-source "${PROJECT_DIR}/${VENV_NAME}/bin/activate"
-echo "Virtual environment activated."
 
 export multiprocessing_start_method=forkserver
 
@@ -62,6 +60,8 @@ readonly VLLM_HOST="localhost"  # For the co-located model, this is always local
 readonly VLLM_PORT=8000
 readonly MY_CACHE_DIR="/lustre1/scratch/376/vsc37618/triton_cache"
 
+source "${PROJECT_DIR}/${VENV_NAME}/bin/activate"
+echo "Virtual environment activated."
 
 
 mkdir -p "${MY_CACHE_DIR}"
