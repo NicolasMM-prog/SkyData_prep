@@ -258,8 +258,8 @@ async def main():
     print(f"--- Configuration ---")
     print(f"LLM Model: {model_name_for_api}")
     print(f"VLLM Server URL: {vllm_api_url}")
-    print(f"Image Database Root: {args.db_root}")
-    print(f"Output DuckDB Path: {db_path}")
+    print(f"Image Database Root: {image_dir_path}")
+    print(f"Output DuckDB Path: {output_dir_path}")
     print(f"Processing {args.num_images} images.")
     print(f"---------------------")
 
