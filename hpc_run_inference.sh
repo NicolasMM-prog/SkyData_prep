@@ -153,7 +153,7 @@ echo "Monitoring started with PID: ${MONITOR_PID}"
 # IMPORTANT TO CHANGE WORKER_ID AND TOTAL_WORKERS EQUAL TO NUMBER OF CHUNKS 
 
 echo "INFO: Starting Python inference client..."
-python "${PROJECT_DIR}/${SRC_DIR}/${PYTHON_SCRIPT}" --vllm_host "${VLLM_HOST}" --llm_model "${MODEL_API_NAME}" --image_dir "${DB_ROOT_PATH}" --output_dir "${RESULTS_DIR}" --worker_id 1 --total_workers 1 --num_images ${NUM_IMAGES} --run_id "${RUN_ID}"
+python "${PROJECT_DIR}/${SRC_DIR}/${PYTHON_SCRIPT}" --vllm_host "${VLLM_HOST}" --llm_model "${MODEL_API_NAME}" --image_dir "${DB_ROOT_PATH}" --output_dir "${RESULTS_DIR}" --worker_id 1 --total_workers 1 --num_images ${NUM_IMAGES}
 echo "INFO: Python client has finished its work."
 
 # ==============================================================================
