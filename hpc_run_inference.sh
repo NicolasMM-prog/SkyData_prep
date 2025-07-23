@@ -51,6 +51,7 @@ readonly MODEL_API_NAME="Qwen/Qwen2-VL-7B-Instruct"
 readonly TENSOR_PARALLEL_SIZE=2
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 
+
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
 readonly VENV_NAME="venv_gpu_h100"
 readonly SRC_DIR="src"
@@ -58,8 +59,16 @@ readonly PYTHON_SCRIPT="hpc_run_inference.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_000/images"
 readonly RESULTS_DIR="${PROJECT_DIR}/results"
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
+readonly MODEL_NAME=$(echo "${MODEL_API_NAME}" | sed 's/\//-/g')
 readonly VLLM_PORT=8000
 readonly MY_CACHE_DIR="/lustre1/scratch/376/vsc37618/triton_cache"
+readonly RUN_ID=$(date +%Y%m%d_%H%M)
+
+readonly FINAL_OUTPUT_DIR="${PROJECT_DIR}/results/${MODEL_NAME}/${RUN_ID}"
+
+# Create a unique Run ID
+
+
 
 source "${PROJECT_DIR}/${VENV_NAME}/bin/activate"
 echo "Virtual environment activated."
@@ -133,7 +142,7 @@ echo "Monitoring started with PID: ${MONITOR_PID}"
 # IMPORTANT TO CHANGE WORKER_ID AND TOTAL_WORKERS EQUAL TO NUMBER OF CHUNKS 
 
 echo "INFO: Starting Python inference client..."
-python "${PROJECT_DIR}/${SRC_DIR}/${PYTHON_SCRIPT}" --vllm_host "${VLLM_HOST}" --llm_model "${MODEL_API_NAME}" --image_dir "${DB_ROOT_PATH}" --output_dir "${RESULTS_DIR}" --worker_id 1 --total_workers 1 --num_images ${NUM_IMAGES}
+python "${PROJECT_DIR}/${SRC_DIR}/${PYTHON_SCRIPT}" --vllm_host "${VLLM_HOST}" --llm_model "${MODEL_API_NAME}" --image_dir "${DB_ROOT_PATH}" --output_dir "${RESULTS_DIR}" --worker_id 1 --total_workers 1 --num_images ${NUM_IMAGES} --run_id "${RUN_ID}"
 echo "INFO: Python client has finished its work."
 
 # ==============================================================================

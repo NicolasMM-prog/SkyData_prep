@@ -234,7 +234,6 @@ async def main():
     parser.add_argument("--num_images", type=int, default=None, help="Optional: Number of images to process from the chunk for this run.")
     parser.add_argument("--image_dir", type=str, required=True, help="Root directory where images are located.")
     parser.add_argument("--output_dir", type=str, required=True, help="Directory where results (database, logs) will be saved.") 
-
     parser.add_argument("--worker_id", type=int, required=True, help="The Slurm array task ID for this worker.")
     parser.add_argument("--total_workers", type=int, required=True, help="The total number of workers in the Slurm array.")
 
