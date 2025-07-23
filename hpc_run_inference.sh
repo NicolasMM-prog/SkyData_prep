@@ -24,8 +24,8 @@
 #SBATCH --time=00:30:00
 
 
-#SBATCH --output=slurm_vllm_server_%j.out
-#SBATCH --error=slurm_vllm_server_%j.err
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_%A_%a.err
 
 
 
@@ -67,6 +67,8 @@ export TRITON_CACHE_DIR="${MY_CACHE_DIR}"
 
 echo "Triton cache directory set to: ${TRITON_CACHE_DIR}"
     
+readonly LOG_DIR="${PROJECT_DIR}/slurm_logs"
+mkdir -p "${LOG_DIR}"
 
 # =======================================================================
 # --- Slurm Job Details ---

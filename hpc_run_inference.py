@@ -234,12 +234,14 @@ async def main():
     parser.add_argument("--num_images", type=int, default=None, help="Optional: Number of images to process from the chunk for this run.")
     parser.add_argument("--db_root", type=Path, default=DB_ROOT, help="Root directory of the image database.")
  
-    args = parser.parse_args()
 
-    # Arguments for Slurm job array processing 
 
     parser.add_argument("--worker_id", type=int, required=True, help="The Slurm array task ID for this worker.")
     parser.add_argument("--total_workers", type=int, required=True, help="The total number of workers in the Slurm array.")
+
+    # Arguments for Slurm job array processing 
+
+    args = parser.parse_args()
 
     model_name_for_api = args.llm_model
     model_name = model_name_for_api.replace("/", "-")  # Replace slashes for file naming
