@@ -83,6 +83,13 @@ MY_PIP_CACHE_DIR="${PROJECT_DIR}/.cache/pip"
 mkdir -p "${MY_PIP_CACHE_DIR}"
 export PIP_CACHE_DIR="${MY_PIP_CACHE_DIR}"
 
+# 4. PyTorch / vLLM Compilation Cache (TorchDynamo)
+#    THIS IS THE NEW AND FINAL FIX
+readonly VLLM_CACHE_DIR="${PROJECT_DIR}/.cache/vllm"
+mkdir -p "${VLLM_CACHE_DIR}"
+export VLLM_CACHE_DIR="${VLLM_CACHE_DIR}"
+echo "vLLM compilation cache set to: ${VLLM_CACHE_DIR}"
+
 # --- Log files directory --- 
     
 readonly LOG_DIR="${PROJECT_DIR}/slurm_logs"
