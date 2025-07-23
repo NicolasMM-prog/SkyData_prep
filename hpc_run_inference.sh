@@ -45,7 +45,7 @@ echo "Python and CUDA module loaded"
 
 export multiprocessing_start_method=forkserver
 
-readonly MODEL_API_NAME="llava-hf/llava-v1.6-vicuna-7b-hf"
+readonly MODEL_API_NAME="meta-llama/Llama-3.2-11B-Vision"
 readonly TENSOR_PARALLEL_SIZE=2
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 
