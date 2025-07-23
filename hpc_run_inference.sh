@@ -66,29 +66,35 @@ echo "Results for this run will be saved in: ${RESULTS_DIR}"
 
 # --- REDIRECT ALL MAJOR CACHES TO SCRATCH ---
 
+readonly CACHE_PARENT_DIR="${PROJECT_DIR}/.cache"
+mkdir -p "${CACHE_PARENT_DIR}"
+
 # 1. Hugging Face Cache (models, datasets)
-readonly HF_CACHE_DIR="${PROJECT_DIR}/.cache/huggingface"
-mkdir -p "${HF_CACHE_DIR}"
-export HF_HOME="${HF_CACHE_DIR}"
-echo "Hugging Face cache set to: ${HF_HOME}"
+export HF_HOME="${CACHE_PARENT_DIR}/huggingface"
+mkdir -p "${HF_HOME}"
 
 # 2. Triton Cache (compiled GPU kernels)
-readonly MY_CACHE_DIR="/lustre1/scratch/376/vsc37618/triton_cache"
-mkdir -p "${MY_CACHE_DIR}"
-export TRITON_CACHE_DIR="${MY_CACHE_DIR}"
-echo "Triton cache directory set to: ${TRITON_CACHE_DIR}"
+export TRITON_CACHE_DIR="${CACHE_PARENT_DIR}/triton"
+mkdir -p "${TRITON_CACHE_DIR}"
 
 # 3. Pip Cache (downloaded package files)
-MY_PIP_CACHE_DIR="${PROJECT_DIR}/.cache/pip"
-mkdir -p "${MY_PIP_CACHE_DIR}"
-export PIP_CACHE_DIR="${MY_PIP_CACHE_DIR}"
+export PIP_CACHE_DIR="${CACHE_PARENT_DIR}/pip"
+mkdir -p "${PIP_CACHE_DIR}"
 
 # 4. PyTorch / vLLM Compilation Cache (TorchDynamo)
-#    THIS IS THE NEW AND FINAL FIX
-readonly VLLM_CACHE_DIR="${PROJECT_DIR}/.cache/vllm"
+export VLLM_CACHE_DIR="${CACHE_PARENT_DIR}/vllm"
 mkdir -p "${VLLM_CACHE_DIR}"
-export VLLM_CACHE_DIR="${VLLM_CACHE_DIR}"
-echo "vLLM compilation cache set to: ${VLLM_CACHE_DIR}"
+
+# 5. General Pytorch Hub Cache
+export TORCH_HOME="${CACHE_PARENT_DIR}/torch"
+mkdir -p "${TORCH_HOME}"
+
+# 6. Microsoft Playwright Cache
+export PLAYWRIGHT_BROWSERS_PATH="${CACHE_PARENT_DIR}/playwright"
+mkdir -p "${PLAYWRIGHT_BROWSERS_PATH}"
+
+echo "All caches have been successfully redirected to: ${CACHE_PARENT_DIR}"
+echo "----------------------------------------------------"
 
 # --- Log files directory --- 
     
