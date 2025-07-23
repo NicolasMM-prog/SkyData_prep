@@ -19,7 +19,7 @@
 #SBATCH --gpus-per-node=2
 
 ## --- Tunable Per-Worker Parameters ---
-#SBATCH --cpus-per-task=16
+#SBATCH --cpus-per-task=8
 #SBATCH --mem=100G
 #SBATCH --time=00:30:00
 
