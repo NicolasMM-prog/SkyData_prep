@@ -16,12 +16,12 @@
 # --- Per-Worker Resource Configuration ---
 #SBATCH --nodes=1
 #SBATCH --ntasks=1 # this is the amount of times the slurm script is run, not the number of workers
-#SBATCH --gpus-per-node=2
+#SBATCH --gpus-per-node=4
 
 ## --- Tunable Per-Worker Parameters ---
-#SBATCH --cpus-per-task=16
+#SBATCH --cpus-per-task=32
 #SBATCH --mem=100G
-#SBATCH --time=00:30:00
+#SBATCH --time=01:30:00
 
 
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_%A_%a.out
@@ -47,7 +47,7 @@ echo "Python and CUDA module loaded"
 export multiprocessing_start_method=forkserver
 
 
-readonly MODEL_API_NAME="Qwen/Qwen2-VL-7B-Instruct"
+readonly MODEL_API_NAME="Qwen/Qwen2-VL-72B-Instruct"
 readonly TENSOR_PARALLEL_SIZE=2
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 
