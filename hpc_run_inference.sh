@@ -130,14 +130,8 @@ echo "Monitoring started with PID: ${MONITOR_PID}"
 # ========================================================================
 
 echo "INFO: Starting Python inference client..."
-python "${PROJECT_DIR}/${SRC_DIR}/${PYTHON_SCRIPT}" \
-    --vllm_host "${VLLM_HOST}" \
-    --vllm_port ${VLLM_PORT} \
-    --llm_model "${MODEL_API_NAME}" \
-    --db_root "${DB_ROOT_PATH}" \
-    --worker_id 1 \                             # THIS SHOULD BE SET TO THE SLURM ARRAY TASK ID !!!!! 
-    --total_workers 1 \
-    --num_images ${NUM_IMAGES} &                           # THIS SHOULD BE SET TO THE TOTAL NUMBER OF WORKERS IN THE SLURM ARRAY !!!!!
+python "${PROJECT_DIR}/${SRC_DIR}/${PYTHON_SCRIPT}" --vllm_host "${VLLM_HOST}" --vllm_port ${VLLM_PORT} --llm_model "${MODEL_API_NAME}" --db_root "${DB_ROOT_PATH}" --worker_id 1 --total_workers 1 --num_images ${NUM_IMAGES}
+                          # THIS SHOULD BE SET TO THE TOTAL NUMBER OF WORKERS IN THE SLURM ARRAY !!!!!
 echo "INFO: Python client has finished its work."
 
 # ==============================================================================
