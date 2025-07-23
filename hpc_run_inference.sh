@@ -132,8 +132,8 @@ vllm serve "${MODEL_API_NAME}" \
 SERVER_PID=$!
 echo "Server started with PID: $SERVER_PID"
 
-echo "Waiting 45 seconds for server to load model..." 
-sleep 100
+echo "Waiting 300 seconds for server to load model..." 
+sleep 300
 
 # ==============================================================================
 #                       --- BACKGROUND MONITORING ---
