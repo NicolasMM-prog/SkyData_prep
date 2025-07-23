@@ -79,9 +79,9 @@ export TRITON_CACHE_DIR="${MY_CACHE_DIR}"
 echo "Triton cache directory set to: ${TRITON_CACHE_DIR}"
 
 # 3. Pip Cache (downloaded package files)
-readonly PIP_CACHE_DIR="${PROJECT_DIR}/.cache/pip"
-mkdir -p "${PIP_CACHE_DIR}"
-export PIP_CACHE_DIR="${PIP_CACHE_DIR}"
+MY_PIP_CACHE_DIR="${PROJECT_DIR}/.cache/pip"
+mkdir -p "${MY_PIP_CACHE_DIR}"
+export PIP_CACHE_DIR="${MY_PIP_CACHE_DIR}"
 
 # --- Log files directory --- 
     
@@ -110,7 +110,7 @@ echo "--------------------------------"
 echo "INFO: Starting vLLM server for model [${MODEL_API_NAME}]..."
 vllm serve "${MODEL_API_NAME}" \
     --host "${VLLM_HOST}" \
-    --max-model-len 8192 \
+    --max-model-len 4096 \
     --port ${VLLM_PORT} \
     --tensor-parallel-size ${TENSOR_PARALLEL_SIZE} \
     --disable-custom-all-reduce &
