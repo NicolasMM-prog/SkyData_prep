@@ -100,7 +100,7 @@ SERVER_PID=$!
 echo "Server started with PID: $SERVER_PID"
 
 echo "Waiting 45 seconds for server to load model..." 
-sleep 45
+sleep 100
 
 # ==============================================================================
 #                       --- BACKGROUND MONITORING ---
