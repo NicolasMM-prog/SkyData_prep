@@ -232,8 +232,9 @@ async def main():
     parser.add_argument("--llm_model", type=str, required=True, help="LLM model name (e.g. Qwen/Qwen2-VL-7B-Instruct) to use for inference.")
     parser.add_argument("--vllm_port", type=int, default=8000, help="Port of the vLLM server.")
     parser.add_argument("--num_images", type=int, default=None, help="Optional: Number of images to process from the chunk for this run.")
-    parser.add_argument("--db_root", type=Path, default=DB_ROOT, help="Root directory of the image database.")
- 
+    parser.add_argument("--image_dir", type=str, required=True, help="Root directory where images are located.")
+    parser.add_argument("--output_dir", type=str, required=True, help="Directory where results (database, logs) will be saved.") 
+
     parser.add_argument("--worker_id", type=int, required=True, help="The Slurm array task ID for this worker.")
     parser.add_argument("--total_workers", type=int, required=True, help="The total number of workers in the Slurm array.")
 
@@ -241,15 +242,18 @@ async def main():
 
     args = parser.parse_args()
 
+    image_dir_path = Path(args.image_dir)
+    output_dir_path = Path(args.output_dir)
+
+    output_dir_path.mkdir(exist_ok=True)
+
     model_name_for_api = args.llm_model
     model_name = model_name_for_api.replace("/", "-")  # Replace slashes for file naming
-
-
     vllm_api_url = f"http://{args.vllm_host}:{args.vllm_port}/v1/chat/completions"
     
-    output_root = args.db_root.parent
-    db_path = output_root / "results" / f"{model_name}_cloudiness_results.duckdb"
-    error_log_path = output_root / "results" / f"{model_name}_vLLM_inference_pipeline_errors.log"
+    
+    db_path = output_dir_path / f"{model_name}_cloudiness_results.duckdb"
+    error_log_path = output_dir_path / f"{model_name}_vLLM_inference_pipeline_errors.log"
 
     print(f"--- Configuration ---")
     print(f"LLM Model: {model_name_for_api}")
@@ -274,7 +278,7 @@ async def main():
     # --- Image Path gathering and Filtering ---
 
     image_paths_to_process = [ 
-        p for p in get_all_image_paths(args.db_root) if p.stem not in processed_ids
+        p for p in get_all_image_paths(image_dir_path) if p.stem not in processed_ids
     ]
 
     random.seed(42)  # Set a fixed seed for reproducibility
