@@ -47,7 +47,7 @@ echo "Python and CUDA module loaded"
 export multiprocessing_start_method=forkserver
 
 
-readonly MODEL_API_NAME="Qwen/Qwen2-VL-72B-Instruct"
+readonly MODEL_API_NAME="Qwen/Qwen2-VL-7B-Instruct"
 readonly TENSOR_PARALLEL_SIZE=2
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 

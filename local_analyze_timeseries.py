@@ -9,10 +9,10 @@ from pathlib import Path
 # ==============================================================================
 
 # Define the base directory for your results on Windows.
-output_dir = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output\results")
+output_dir = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output\results\Qwen2-VL-72B-Instruct\run_20250723_0")
 
 # The full, absolute path to your local DuckDB file.
-db_path_windows = output_dir / "Qwen-Qwen2-VL-7B-Instruct_cloudiness_results.duckdb"
+db_path_windows = output_dir / "Qwen-Qwen2-VL-72B-Instruct_cloudiness_results.duckdb"
 
 # --- Define output paths for all three plots ---
 # 1. The simple time-series plot (data points only)
