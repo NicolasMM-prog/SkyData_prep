@@ -24,8 +24,8 @@
 #SBATCH --time=00:30:00
 
 
-#SBATCH --output=slurm_vllm_server_%j.out
-#SBATCH --error=slurm_vllm_server_%j.err
+#SBATCH --output=${LOG_DIR}/vllm_server_%A_%a.out
+#SBATCH --error=${LOG_DIR}/vllm_server_%A_%a.err
 
 
 
@@ -46,7 +46,7 @@ echo "Python and CUDA module loaded"
 
 
 readonly MODEL_API_NAME="Qwen/Qwen2-VL-72B-Instruct"
-readonly TENSOR_PARALLEL_SIZE=1
+readonly TENSOR_PARALLEL_SIZE=2
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
@@ -67,6 +67,8 @@ export TRITON_CACHE_DIR="${MY_CACHE_DIR}"
 
 echo "Triton cache directory set to: ${TRITON_CACHE_DIR}"
     
+readonly LOG_DIR="${PROJECT_DIR}/slurm_logs"
+mkdir -p "${LOG_DIR}"
 
 # =======================================================================
 # --- Slurm Job Details ---
