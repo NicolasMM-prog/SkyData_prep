@@ -19,9 +19,9 @@
 #SBATCH --gpus-per-node=4
 
 ## --- Tunable Per-Worker Parameters ---
-#SBATCH --cpus-per-task=32
+#SBATCH --cpus-per-task=16
 #SBATCH --mem=100G
-#SBATCH --time=01:30:00
+#SBATCH --time=01:00:00
 
 
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_%A_%a.out
