@@ -43,14 +43,11 @@ module load Python/3.12.3-GCCcore-13.3.0
 module load CUDA/12.4.0
 echo "Python and CUDA module loaded"
 
-
 export multiprocessing_start_method=forkserver
-
 
 readonly MODEL_API_NAME="Qwen/Qwen2-VL-7B-Instruct"
 readonly TENSOR_PARALLEL_SIZE=2
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
-
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
 readonly VENV_NAME="venv_gpu_h100"
@@ -60,26 +57,41 @@ readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_000
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
 readonly MODEL_NAME=$(echo "${MODEL_API_NAME}" | sed 's/\//-/g')
 readonly VLLM_PORT=8000
-readonly MY_CACHE_DIR="/lustre1/scratch/376/vsc37618/triton_cache"
-readonly RUN_ID=$(date +%Y%m%d_%H%M)
 
+readonly RUN_ID=$(date +%Y%m%d_%H%M)
 readonly RESULTS_DIR="${PROJECT_DIR}/results/${MODEL_NAME}/${RUN_ID}"
 
-# Create a unique Run ID
+mkdir -p "${RESULTS_DIR}"
+echo "Results for this run will be saved in: ${RESULTS_DIR}"
 
+# --- REDIRECT ALL MAJOR CACHES TO SCRATCH ---
 
+# 1. Hugging Face Cache (models, datasets)
+readonly HF_CACHE_DIR="${PROJECT_DIR}/.cache/huggingface"
+mkdir -p "${HF_CACHE_DIR}"
+export HF_HOME="${HF_CACHE_DIR}"
+echo "Hugging Face cache set to: ${HF_HOME}"
 
-source "${PROJECT_DIR}/${VENV_NAME}/bin/activate"
-echo "Virtual environment activated."
-
-
+# 2. Triton Cache (compiled GPU kernels)
+readonly MY_CACHE_DIR="/lustre1/scratch/376/vsc37618/triton_cache"
 mkdir -p "${MY_CACHE_DIR}"
 export TRITON_CACHE_DIR="${MY_CACHE_DIR}"
-
 echo "Triton cache directory set to: ${TRITON_CACHE_DIR}"
+
+# 3. Pip Cache (downloaded package files)
+readonly PIP_CACHE_DIR="${PROJECT_DIR}/.cache/pip"
+mkdir -p "${PIP_CACHE_DIR}"
+export PIP_CACHE_DIR="${PIP_CACHE_DIR}"
+
+# --- Log files directory --- 
     
 readonly LOG_DIR="${PROJECT_DIR}/slurm_logs"
 mkdir -p "${LOG_DIR}"
+
+# -- Activate Virtual Environment --- 
+
+source "${PROJECT_DIR}/${VENV_NAME}/bin/activate"
+echo "Virtual environment activated."
 
 # =======================================================================
 # --- Slurm Job Details ---
