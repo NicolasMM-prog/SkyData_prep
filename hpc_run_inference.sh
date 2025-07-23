@@ -132,8 +132,19 @@ vllm serve "${MODEL_API_NAME}" \
 SERVER_PID=$!
 echo "Server started with PID: $SERVER_PID"
 
-echo "Waiting 300 seconds for server to load model..." 
-sleep 300
+echo "Waiting for vLLM server to become ready..."
+start_time=$(date +%s)
+while ! curl -s http://${VLLM_HOST}:${VLLM_PORT}/health > /dev/null; do
+    now=$(date +%s)
+    if (( now - start_time > 300 )); then
+        echo "Server did not start within 5 minutes. Aborting."
+        kill ${SERVER_PID}
+        exit 1
+    fi
+    echo "Server not ready yet. Waiting 5 seconds..."
+    sleep 5
+done
+echo "Server is ready!"
 
 # ==============================================================================
 #                       --- BACKGROUND MONITORING ---
