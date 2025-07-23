@@ -82,7 +82,7 @@ echo "--------------------------------"
 # --- Start the vLLM Server ---
 # ========================================================================
 
-echo "INFO: Starting vLLM server for model [${MODEL_NAME}]..."
+echo "INFO: Starting vLLM server for model [${MODEL_NAME_NAME}]..."
 vllm serve "${MODEL_API_NAME}" \
     --host "${VLLM_HOST}" \
     --max-model-len 8192 \
