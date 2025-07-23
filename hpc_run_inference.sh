@@ -16,7 +16,7 @@
 # --- Per-Worker Resource Configuration ---
 #SBATCH --nodes=1
 #SBATCH --ntasks=1 # this is the amount of times the slurm script is run, not the number of workers
-#SBATCH --gpus-per-node=4
+#SBATCH --gpus-per-node=2
 
 ## --- Tunable Per-Worker Parameters ---
 #SBATCH --cpus-per-task=16
