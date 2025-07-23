@@ -133,8 +133,8 @@ python "${PROJECT_DIR}/${SRC_DIR}/${PYTHON_SCRIPT}" \
     --llm_model "${MODEL_API_NAME}" \
     --db_root "${DB_ROOT_PATH}" \
     --worker_id 1 \                             # THIS SHOULD BE SET TO THE SLURM ARRAY TASK ID !!!!! 
-    --total_workers 1  \
-    --num_images ${NUM_IMAGES}                         # THIS SHOULD BE SET TO THE TOTAL NUMBER OF WORKERS IN THE SLURM ARRAY !!!!!
+    --total_workers 1 \
+    --num_images ${NUM_IMAGES} &                           # THIS SHOULD BE SET TO THE TOTAL NUMBER OF WORKERS IN THE SLURM ARRAY !!!!!
 echo "INFO: Python client has finished its work."
 
 # ==============================================================================
