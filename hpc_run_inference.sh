@@ -57,7 +57,7 @@ readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_000
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
 readonly MODEL_NAME=$(echo "${MODEL_API_NAME}" | sed 's/\//-/g')
 readonly VLLM_PORT=8000
-readonly SERVER_STARTUP_TIME = 1800
+readonly SERVER_STARTUP_TIME=1800
 
 readonly RUN_ID=$(date +%Y%m%d_%H%M)
 readonly RESULTS_DIR="${PROJECT_DIR}/results/${MODEL_NAME}/${RUN_ID}"
