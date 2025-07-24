@@ -19,9 +19,9 @@
 #SBATCH --gpus-per-node=2
 
 ## --- Tunable Per-Worker Parameters ---
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=16
 #SBATCH --mem=100G
-#SBATCH --time=00:30:00
+#SBATCH --time=01:00:00
 
 
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_%A_%a.out
@@ -45,7 +45,7 @@ echo "Python and CUDA module loaded"
 
 export multiprocessing_start_method=forkserver
 
-readonly MODEL_API_NAME="meta-llama/Llama-3.2-11B-Vision"
+readonly MODEL_API_NAME="Benasd/Qwen2.5-VL-72B-Instruct-AWQ"
 readonly TENSOR_PARALLEL_SIZE=2
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 
