@@ -129,6 +129,15 @@ async def process_image_vllm(session: aiohttp.ClientSession,
         You are a weather analysis expert specializing in judging the cloudiness of the sky based on fisheye sky camera footage. 
         Your task is to determine the cloudiness index (a whole number between 0 and 100) for each image. 
 
+        Cloudiness scale reference:
+        - 0-20: Clear sky, minimal clouds
+        - 21-40: Partly cloudy
+        - 41-60: Mostly cloudy  
+        - 61-80: Overcast with breaks
+        - 81-100: Complete overcast
+
+        Note: Focus on the overall sky coverage visible in the fisheye view, accounting for the circular distortion where the horizon appears at the edges.
+
         The images are JPG files taken with a fisheye lens pointing upwards. 
         The filename format is: YYYYMMDD_HH_MM.jpg, where:
         - YYYYMMDD is the date (e.g., 20190122 for January 22, 2019).
