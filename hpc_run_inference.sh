@@ -127,6 +127,7 @@ vllm serve "${MODEL_API_NAME}" \
     --max-model-len 4096 \
     --port ${VLLM_PORT} \
     --tensor-parallel-size ${TENSOR_PARALLEL_SIZE} \
+    --gpu-memory-utilization 0.85 \
     --disable-custom-all-reduce &
 
 # Capture the Process ID (PID) of the server so we can stop it later
