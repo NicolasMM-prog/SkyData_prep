@@ -7,7 +7,7 @@
 
 #SBATCH --clusters=wice
 #SBATCH --job-name=vllm_server_inference
-#SBATCH --partition=gpu_h100         # Request a node from the V100 partition
+#SBATCH --partition=gpu_a100         # Request a node from the V100 partition
 #SBATCH --account=intro_vsc37618           # Your VSC account
 
 # --- Primary Scaling Parameter: Number of Workers ---
@@ -50,7 +50,7 @@ readonly TENSOR_PARALLEL_SIZE=1
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
-readonly VENV_NAME="venv_gpu_h100"
+readonly VENV_NAME="venv_gpu_a100"
 readonly SRC_DIR="src"
 readonly PYTHON_SCRIPT="hpc_run_inference.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_000/images"
