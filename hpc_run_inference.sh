@@ -16,7 +16,7 @@
 # --- Per-Worker Resource Configuration ---
 #SBATCH --nodes=1
 #SBATCH --ntasks=1 # this is the amount of times the slurm script is run, not the number of workers
-#SBATCH --gpus-per-node=2
+#SBATCH --gpus-per-node=1
 
 ## --- Tunable Per-Worker Parameters ---
 #SBATCH --cpus-per-task=16
@@ -46,7 +46,7 @@ echo "Python and CUDA module loaded"
 export multiprocessing_start_method=forkserver
 
 readonly MODEL_API_NAME="Benasd/Qwen2.5-VL-72B-Instruct-AWQ"
-readonly TENSOR_PARALLEL_SIZE=2
+readonly TENSOR_PARALLEL_SIZE=1
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
@@ -57,7 +57,7 @@ readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_000
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
 readonly MODEL_NAME=$(echo "${MODEL_API_NAME}" | sed 's/\//-/g')
 readonly VLLM_PORT=8000
-readonly SERVER_STARTUP_TIME = 600
+readonly SERVER_STARTUP_TIME = 1800
 
 readonly RUN_ID=$(date +%Y%m%d_%H%M)
 readonly RESULTS_DIR="${PROJECT_DIR}/results/${MODEL_NAME}/${RUN_ID}"
