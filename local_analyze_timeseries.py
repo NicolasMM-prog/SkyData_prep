@@ -9,7 +9,7 @@ from pathlib import Path
 # ==============================================================================
 
 # Define the base directory for your results on Windows.
-output_dir = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output\results\Benasd-Qwen2.5-VL-72B-Instruct-AWQ\20250724_0936")
+output_dir = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output\results\Benasd-Qwen2.5-VL-72B-Instruct-AWQ\20250724_1030")
 
 # The full, absolute path to your local DuckDB file.
 db_path_windows = output_dir / "Benasd-Qwen2.5-VL-72B-Instruct-AWQ_cloudiness_results.duckdb"

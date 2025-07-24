@@ -137,6 +137,7 @@ async def process_image_vllm(session: aiohttp.ClientSession,
         - 81-100: Complete overcast
 
         Note: Focus on the overall sky coverage visible in the fisheye view, accounting for the circular distortion where the horizon appears at the edges.
+        Ignore bright areas caused by direct sunlight or lens flare when assessing cloud coverage. Focus only on actual cloud formations in the sky.
 
         The images are JPG files taken with a fisheye lens pointing upwards. 
         The filename format is: YYYYMMDD_HH_MM.jpg, where:
