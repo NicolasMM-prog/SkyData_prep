@@ -48,9 +48,9 @@ export multiprocessing_start_method=forkserver
 readonly MODEL_API_NAME="Benasd/Qwen2.5-VL-72B-Instruct-AWQ"
 readonly TENSOR_PARALLEL_SIZE=1
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
+readonly VENV_NAME="venv_gpu_a100"
 
 readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
-readonly VENV_NAME="venv_gpu_a100"
 readonly SRC_DIR="src"
 readonly PYTHON_SCRIPT="hpc_run_inference.py"
 readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_000/images"
