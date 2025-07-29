@@ -1,72 +1,85 @@
 import os
 import subprocess
+import logging
+from datetime import datetime
 
 SOURCE_PARENT_DIR = r"D:\Vliet12Mpix"
 DESTINATION_DIR = r"D:\Vliet12Mpix_Archives"
+BATCH_SIZE = 60
 
-BATCH_SIZE = 200
+# --- Logging Setup ---
+log_filename = os.path.join(SOURCE_PARENT_DIR, f"archive_log_{datetime.now().strftime('%Y-%m-%d')}.log")
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(log_filename),
+        logging.StreamHandler()
+    ]
+)
+
+# --- Script Start ---
 
 def create_archives_in_batches():
     """
-    Finds and archives a specific number of subdirectories that have not yet been archived.
+    Finds and archives a specific number of subdirectories that have not yet been archived,
+    with detailed logging for unattended execution.
     """
-    print("--- Batch Archive Script Started ---")
+    logging.info("--- Batch Archive Script Started ---")
 
     if not os.path.exists(DESTINATION_DIR):
-        print(f"Destination directory not found. Creating it now: {DESTINATION_DIR}")
+        logging.info(f"Destination directory not found. Creating it now: {DESTINATION_DIR}")
         os.makedirs(DESTINATION_DIR)
 
     try:
-        # Get all potential source directories and sort them to ensure consistent order
         all_subdirectories = sorted([d for d in os.listdir(SOURCE_PARENT_DIR) if os.path.isdir(os.path.join(SOURCE_PARENT_DIR, d))])
     except FileNotFoundError:
-        print(f"ERROR: The source directory '{SOURCE_PARENT_DIR}' was not found.")
+        logging.error(f"FATAL: The source directory '{SOURCE_PARENT_DIR}' was not found. Please check the path.")
         return
 
-    # --- Logic to find the next batch of work ---
     directories_to_process = []
-    print("Scanning for directories that need archiving...")
+    logging.info(f"Scanning for directories in '{SOURCE_PARENT_DIR}' that need archiving...")
     for dir_name in all_subdirectories:
         archive_name = f"{dir_name}.tar"
         archive_full_path = os.path.join(DESTINATION_DIR, archive_name)
         
-        # If the archive doesn't already exist, a candidate for this batch
         if not os.path.exists(archive_full_path):
             directories_to_process.append(dir_name)
         
         if len(directories_to_process) >= BATCH_SIZE:
             break
-            
+
     if not directories_to_process:
-        print("-" * 50)
-        print("All directories appear to be archived. No new work to do.")
-        print("-" * 50)
+        logging.info("=" * 50)
+        logging.info("All directories appear to be archived. No new work to do.")
+        logging.info("=" * 50)
         return
 
-    print("-" * 50)
-    print(f"This run will process the next {len(directories_to_process)} directories.")
-    print("-" * 50)
+    logging.info("-" * 50)
+    logging.info(f"This run will process the next {len(directories_to_process)} directories.")
+    logging.info("-" * 50)
 
-    # Loop through only the directories selected for this batch
     for dir_name in directories_to_process:
-        print(f"Processing: {dir_name}")
+        logging.info(f"Processing directory: {dir_name}")
         archive_name = f"{dir_name}.tar"
         archive_full_path = os.path.join(DESTINATION_DIR, archive_name)
         
-        print(f"Creating archive: {archive_full_path}...")
+        logging.info(f"Creating archive: {archive_full_path}...")
 
         command = ["tar", "-cf", archive_full_path, "-C", SOURCE_PARENT_DIR, dir_name]
         
-        process = subprocess.run(command, capture_output=True, text=True)
+        process = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 
         if process.returncode == 0:
-            print(f"SUCCESS: Finished creating '{archive_name}'.")
+            logging.info(f"SUCCESS: Finished creating '{archive_name}'.")
         else:
-            print(f"ERROR creating archive for {dir_name}.\nDetails: {process.stderr}")
-        print("-" * 50)
+            logging.error(f"ERROR creating archive for {dir_name}.")
+            if process.stderr:
+                logging.error(f"Tar tool reported an error: {process.stderr.strip()}")
+        logging.info("-" * 50)
 
-    print("Batch complete.")
+    logging.info("Batch complete. The script will now exit.")
 
 if __name__ == "__main__":
     create_archives_in_batches()
