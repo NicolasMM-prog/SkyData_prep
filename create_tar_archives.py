@@ -5,7 +5,7 @@ from datetime import datetime
 
 SOURCE_PARENT_DIR = r"D:\Vliet12Mpix"
 DESTINATION_DIR = r"D:\Vliet12Mpix_Archives"
-BATCH_SIZE = 60
+BATCH_SIZE = 10
 
 # --- Logging Setup ---
 log_filename = os.path.join(SOURCE_PARENT_DIR, f"archive_log_{datetime.now().strftime('%Y-%m-%d')}.log")
