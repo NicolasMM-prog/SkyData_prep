@@ -5,8 +5,8 @@ from datetime import datetime
 
 # --- Configuration ---
 SOURCE_PARENT_DIR = r"D:\Vliet12Mpix"
-DESTINATION_DIR = r"D:\Vliet12Mpix_Archives"
-BATCH_SIZE = 10
+DESTINATION_DIR = r"C:\Users\r0854664\Documents\Vliet12Mpix_Archives"
+BATCH_SIZE = 25
 
 # --- WORKLOAD CONTROL ---
 # Set the starting date for this machine. The script will ignore any folders before this date.
@@ -14,7 +14,7 @@ BATCH_SIZE = 10
 # Set to None to start from the very beginning.
 # Example for Computer A: START_DATE = "20170301"
 # Example for Computer B: START_DATE = "20170615"
-START_DATE = "20170301" 
+START_DATE = "20170626" 
 
 # --- Pre-flight Check: Ensure Source Directory Exists ---
 if not os.path.exists(SOURCE_PARENT_DIR):
