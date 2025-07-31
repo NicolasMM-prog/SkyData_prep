@@ -27,9 +27,10 @@
 #SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=1  # Unpacking is single-threaded
+#SBATCH --cpus-per-task=1  
 #SBATCH --mem=20G             # 20GB of memory should be plenty
-#SBATCH --time=00:30:00      # 30 minutes per archive (adjust if your files are huge)
+#SBATCH --time=00:30:00      
+#SBATCH --account=intro_vsc37618
 
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/unpack_archives_%A_%a.out
 #SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/unpack_archives_%A_%a.err
