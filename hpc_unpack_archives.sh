@@ -22,22 +22,18 @@
 
 # --- Slurm Resource Allocation ---
 
-#SBATCH --job-name=unpack_tarballs
-#SBATCH --output=slurm_logs/unpack_%A_%a.out  # Unique log for each file
-#SBATCH --error=slurm_logs/unpack_%A_%a.err   # Unique error log for each file
-
-# This is an I/O-heavy job, not CPU-heavy. A standard partition is fine.
-# We request minimal resources for each unpacking task.
-#SBATCH --partition=batch
+#SBATCH --job-name=unpack_tar_archives
+#SBATCH --clusters=wice
+#SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=1  # Unpacking is single-threaded
-#SBATCH --mem=4G             # 4GB of memory should be plenty
+#SBATCH --mem=20G             # 20GB of memory should be plenty
 #SBATCH --time=00:30:00      # 30 minutes per archive (adjust if your files are huge)
 
-# !!! CRITICAL !!!
-# Set the array range here. It should be from 0 to (NUMBER_OF_FILES - 1).
-# Example: For 25 files, use --array=0-24
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/unpack_archives_%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/unpack_archives_%A_%a.err
+
 #SBATCH --array=0-209  # <-- EDIT THIS LINE
 
 # ==============================================================================
