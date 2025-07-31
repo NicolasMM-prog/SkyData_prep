@@ -43,7 +43,7 @@ SLURM_JOB_ID = os.environ.get('SLURM_JOB_ID', 'local_run')
 LOCAL_WORK_DIR = BASE_TMP_DIR / f"video_processing_{SLURM_JOB_ID}"
 
 FRAME_SIZE = (2944,2944) # Extract at native resolution
-VIDEOS_PER_CHUNK = 0000  # 960GB SSD , TO BE TUNED
+VIDEOS_PER_CHUNK = 50000  # 960GB SSD , TO BE TUNED
 
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_COPY_RETRIES = 3
@@ -239,9 +239,11 @@ def process_video_local(rel_video_path: Path) -> tuple:
 
     
     unique_filename = f"{base_name}.jpg"
+    
     output_image_path = local_output / date / hour / unique_filename
+    final_output_path = SCRATCH_OUTPUT / date / hour / unique_filename
 
-    if output_image_path.exists():
+    if final_output_path.exists():
         return ('already_done', None)
 
     output_image_path.parent.mkdir(parents=True, exist_ok=True)

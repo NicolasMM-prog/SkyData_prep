@@ -37,7 +37,19 @@ def check_video_completeness(root_input: Path, output_dir: Path, log_file: Path)
     logger.addHandler(file_handler)
     
     try:
-        missing_records = []
+        output_csv = output_dir / "missing_minutes_report.csv"
+
+        known_missing_ids = set()
+        if output_csv.exists():
+            logger.info(f"Reading existing report from {output_csv}")
+            with output_csv.open("r", newline="") as csvfile:
+                reader = csv.DictReader(csvfile)
+                for row in reader:
+                    if 'unique_id' in row:
+                        known_missing_ids.add(row['unique_id'])
+            logger.info(f"Found {len(known_missing_ids)} previously logged missing files.")
+        
+        new_missing_records = []
 
         if not root_input.is_dir():
             logger.error(f"Input directory not found: {root_input}")
@@ -61,27 +73,31 @@ def check_video_completeness(root_input: Path, output_dir: Path, log_file: Path)
                         logger.warning(f"Missing Minutes in {date_dir.name}/{hour}: {len(missing_minutes)} files")
                         for minute_filename in missing_minutes:
                             base_name = f"{date_dir.name}_{hour}_{minute_filename.removesuffix('.mp4').zfill(2)}"
-                            missing_records.append({
-                                "unique_id": base_name, 
-                                "date": date_dir.name, 
-                                "hour": hour, 
-                                "minute": minute_filename.removesuffix('.mp4'), 
-                                "type": "missing_minute"
-                            })
+                            if base_name not in known_missing_ids:
+                                new_missing_records.append({
+                                    "unique_id": base_name, 
+                                    "date": date_dir.name, 
+                                    "hour": hour_path.name, 
+                                    "minute": minute_filename.removesuffix('.mp4'), 
+                                    "type": "missing_minute"
+                                })
             except OSError as e:
                 logger.error(f"Could not process directory {date_dir.name}. Skipping. Error: {e}")
                 continue
         
-        if missing_records:
-            output_csv = output_dir / "missing_minutes_report.csv"
-            logger.info(f"Found {len(missing_records)} total missing minutes. Writing report to {output_csv}")
-            with output_csv.open("w", newline="") as csvfile:
+        if new_missing_records:
+            logger.info(f"Found {len(new_missing_records)} missing minutes. Writing report to {output_csv}")
+
+            
+            with output_csv.open("a", newline="") as csvfile:
+                needs_header = csvfile.tell() == 0
                 fieldnames = ["unique_id", "date", "hour", "minute", "type"]
                 writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
-                writer.writeheader()
-                writer.writerows(missing_records)
+                if needs_header:
+                    writer.writeheader()
+                writer.writerows(new_missing_records)
         else:
-            logger.info("No missing minutes found in any existing hour directories.")
+            logger.info("No missing minutes found in the processed hour directories.")
 
         logger.info("Video completeness check finished successfully.")
 
