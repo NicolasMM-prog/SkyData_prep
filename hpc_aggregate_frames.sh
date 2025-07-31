@@ -21,17 +21,31 @@
 FINAL_OUTPUT_DIR="/lustre1/scratch/376/vsc37618/output_frames"
 TEMP_DIRS_PATTERN="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_*"
 
-echo "Moving images from temporary directories to final destination..."
-# rsync is perfect for this. It will merge the directory trees.
-# The source pattern `${TEMP_DIRS_PATTERN}/images/` finds all the image directories.
-rsync -a ${TEMP_DIRS_PATTERN}/ ${FINAL_OUTPUT_DIR}/
+echo "--- Starting Aggregation Job ---"
 
-echo "Aggregating log files..."
-# Concatenate all the individual log files into master logs
-cat ${TEMP_DIRS_PATTERN}/*.log > ${FINAL_OUTPUT_DIR}/master_error_log.txt
-cat ${TEMP_DIRS_PATTERN}/*.csv > ${FINAL_OUTPUT_DIR}/master_greyscale_report.csv
+# --- 1. Aggregate Images ---
+# This command is now more specific and safer. It looks for the 'images' subdirectory.
+# The --remove-source-files flag will move the files, which is more efficient and
+# helps with cleanup.
+echo "Aggregating images..."
+rsync -a --remove-source-files ${TEMP_DIRS_PATTERN}/images/ ${FINAL_OUTPUT_DIR}/
 
-echo "Cleaning up temporary chunk directories..."
+# --- 2. Aggregate Logs and CSVs ---
+echo "Aggregating log and CSV files..."
+
+# Use 'find' to robustly locate and concatenate all error logs.
+# This will not fail if some chunks have no errors.
+find ${TEMP_DIRS_PATTERN} -type f -name "error_log.txt" -exec cat {} + > "${FINAL_OUTPUT_DIR}/master_error_log.txt"
+
+# Use a two-step process for CSVs to handle the header correctly.
+# First, find A header (any header) and write it to the master file.
+find ${TEMP_DIRS_PATTERN} -type f -name "greyscale_records.csv" -print -quit | xargs head -n 1 > "${FINAL_OUTPUT_DIR}/master_greyscale_report.csv"
+# Then, find all CSVs and append their content (skipping their individual headers).
+find ${TEMP_DIRS_PATTERN} -type f -name "greyscale_records.csv" -exec tail -n +2 {} + >> "${FINAL_OUTPUT_DIR}/master_greyscale_report.csv"
+
+# --- 3. Cleanup ---
+echo "Cleaning up empty temporary chunk directories..."
+# The image directories were moved by rsync, now we just remove the empty shells.
 rm -rf ${TEMP_DIRS_PATTERN}
 
 echo "Aggregation complete."

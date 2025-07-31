@@ -411,7 +411,7 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
         # Write logs to the final (local) output directory, named by chunk
 
         if greyscale_records:
-            greyscale_csv_path = SCRATCH_OUTPUT / f"chunk_{chunk_id:03d}_greyscale.csv"
+            greyscale_csv_path = chunk_output_dir / "greyscale_records.csv"
             with open(greyscale_csv_path, 'w', newline='') as f:
                 writer = csv.DictWriter(f, fieldnames=['base_name', 'date', 'hour', 'minute'])
                 writer.writeheader()
@@ -419,13 +419,13 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
 
         # Write error logs if any errors occurred
         if len(error_logs) > 1:
-            error_log_path = SCRATCH_OUTPUT / f"chunk_{chunk_id:03d}_errors.log"
+            error_log_path = chunk_output_dir / "error_log.txt"
             with open(error_log_path, 'w') as f:
                 f.write("\n".join(error_logs))
 
         # STAGE 4: Copy results (images) from local SSD back to Scratch
         upload_start = time.perf_counter()
-        copy_results_to_scratch(local_output, chunk_output_dir)
+        copy_results_to_scratch(local_output, chunk_output_dir / "images")
         print(f"Result upload took {time.perf_counter() - upload_start:.2f}s")
 
         # Final summary for this node
