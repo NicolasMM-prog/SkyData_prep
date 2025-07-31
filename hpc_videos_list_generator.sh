@@ -28,7 +28,7 @@ source /lustre1/scratch/376/vsc37618/venv_sapphirerapids/bin/activate
 echo "Environment ready."
 
 # --- Script Execution ---
-readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/"
+readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
 readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
 
 cd "$SCRIPT_DIR"
