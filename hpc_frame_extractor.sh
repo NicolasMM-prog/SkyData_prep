@@ -56,7 +56,7 @@
 #SBATCH --mem=200G
 #SBATCH --time=00:30:00
 #SBATCH --account=intro_vsc37618
-#SBATCH --array=0-0
+#SBATCH --array=0-2
 
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor%A_%a.out
 #SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor%A_%a.err
@@ -80,8 +80,8 @@ echo "Virtual environment activated."
 
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
 readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
-readonly TOTAL_CHUNKS=0 # SHOULD MATCH ARRAY SIZE
-readonly TESTING_LIMIT=1000
+readonly TOTAL_CHUNKS=15 # SHOULD MATCH ARRAY SIZE
+readonly TESTING_LIMIT=3000 # Limit for testing purposes, adjust as needed
 
 # ==============================================================================
 # --- Script Execution ---
