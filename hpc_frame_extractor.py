@@ -321,24 +321,30 @@ def generate_video_list_and_file(all_videos_file: Path):
 
     print("Generating master video list... This may take a while.")
     all_videos_file.parent.mkdir(parents=True, exist_ok=True)
+
+    glob_pattern = "????????/??/*.mp4"
+    print(f"Searching for files in {SCRATCH_INPUT} matching pattern: '{glob_pattern}'")
+
+    # Use rglob to search recursively. The paths will be absolute.
+    all_absolute_paths = SCRATCH_INPUT.rglob(glob_pattern)
     
-    video_paths = []
-    for root, _, files in os.walk(SCRATCH_INPUT):
-        root_path = Path(root)
-        if not (root_path.name.isdigit() and len(root_path.name) == 2): continue
-        if not (root_path.parent.name.isdigit() and len(root_path.parent.name) == 8): continue
+    # We need to convert them to relative paths for consistency
+    video_paths_relative = [p.relative_to(SCRATCH_INPUT) for p in all_absolute_paths]
+    
+    # --- Writing the sorted list to the file ---
+    if not video_paths_relative:
+        print("Warning: No video files were found matching the expected directory structure.")
+        # Create an empty file to prevent re-running this on every job
+        all_videos_file.touch()
+        return
 
-        for file in files:
-            if file.lower().endswith(VALID_VIDEO_EXTENSIONS):
-                full_path = root_path / file
-                video_paths.append(str(full_path.relative_to(SCRATCH_INPUT)))
-
+    print(f"Found {len(video_paths_relative)} video files. Sorting and writing to master list...")
     with open(all_videos_file, 'w') as f:
-        for path in sorted(video_paths):
+        # Sort the paths to ensure deterministic chunking
+        for path in sorted(video_paths_relative):
             f.write(f"{path}\n")
-    print(f"Master video list saved to {all_videos_file}")
-
-
+            
+    print(f"Master video list successfully saved to {all_videos_file}")
 
 # Main Processing Function on a single node 
 
