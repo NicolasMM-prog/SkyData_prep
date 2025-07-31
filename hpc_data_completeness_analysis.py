@@ -56,11 +56,13 @@ def check_video_completeness(root_input: Path, output_dir: Path, log_file: Path)
             return
 
         for date_dir in sorted(root_input.iterdir()):
-            try:
-                if not date_dir.is_dir() or not date_dir.name.isdigit() or len(date_dir.name) != 8:
-                    continue
+            if not date_dir.is_dir() or not date_dir.name.isdigit() or len(date_dir.name) != 8:
+                continue
 
-                for hour_path in date_dir.iterdir():
+            for hour_path in sorted(date_dir.iterdir()):
+                # ===================================================================
+                # --- CORRECTED LOGIC: 'try' block now wraps only ONE hour ---
+                try:
                     if not (hour_path.is_dir() and hour_path.name.isdigit() and len(hour_path.name) == 2):
                         continue
                     
@@ -70,6 +72,7 @@ def check_video_completeness(root_input: Path, output_dir: Path, log_file: Path)
                     missing_minutes = sorted(list(expected_minutes_set - existing_minutes))
 
                     if missing_minutes:
+                        # Log the warning here, inside the success path of the try block
                         logger.warning(f"Missing Minutes in {date_dir.name}/{hour}: {len(missing_minutes)} files")
                         for minute_filename in missing_minutes:
                             base_name = f"{date_dir.name}_{hour}_{minute_filename.removesuffix('.mp4').zfill(2)}"
@@ -77,14 +80,17 @@ def check_video_completeness(root_input: Path, output_dir: Path, log_file: Path)
                                 new_missing_records.append({
                                     "unique_id": base_name, 
                                     "date": date_dir.name, 
-                                    "hour": hour_path.name, 
+                                    "hour": hour, 
                                     "minute": minute_filename.removesuffix('.mp4'), 
                                     "type": "missing_minute"
                                 })
+                                # This line is good defensive programming, as discussed
                                 known_missing_ids.add(base_name)
-            except OSError as e:
-                logger.error(f"Could not process directory {date_dir.name}. Skipping. Error: {e}")
-                continue
+                
+                except OSError as e:
+                    # If one hour fails, log it and continue to the next hour
+                    logger.error(f"Could not process hour directory {hour_path}. Skipping. Error: {e}")
+                    continue
         
         if new_missing_records:
             logger.info(f"Found {len(new_missing_records)} missing minutes. Writing report to {output_csv}")
