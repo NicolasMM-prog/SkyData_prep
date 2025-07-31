@@ -52,9 +52,9 @@
 #SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=24
-#SBATCH --mem=200G
-#SBATCH --time=01:00:00
+#SBATCH --cpus-per-task=96
+#SBATCH --mem=0
+#SBATCH --time=00:30:00
 #SBATCH --account=intro_vsc37618
 #SBATCH --array=0-0
 
@@ -78,10 +78,10 @@ echo "Python module loaded"
 source /lustre1/scratch/376/vsc37618/venv_sapphirerapids/bin/activate
 echo "Virtual environment activated."
 
-readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/"
-readonly PYTHON_SCRIPT="hpc_video_frame_extractor.py"
-readonly TOTAL_CHUNKS=10 # SHOULD MATCH ARRAY SIZE
-
+readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
+readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
+readonly TOTAL_CHUNKS=0 # SHOULD MATCH ARRAY SIZE
+readonly TESTING_LIMIT=1000
 
 # ==============================================================================
 # --- Script Execution ---
@@ -102,8 +102,8 @@ cd "$SCRIPT_DIR"
 
 python "$PYTHON_SCRIPT" \
     --chunk-id="$SLURM_ARRAY_TASK_ID" \
-    --total-chunks="$TOTAL_CHUNKS"
-
+    --total-chunks="$TOTAL_CHUNKS" \
+    --limit="$TESTING_LIMIT"
 echo "========================================================================="
 echo "--- Job Task $SLURM_ARRAY_TASK_ID Finished ---"
 echo "========================================================================="

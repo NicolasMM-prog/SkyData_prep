@@ -43,11 +43,11 @@ SLURM_JOB_ID = os.environ.get('SLURM_JOB_ID', 'local_run')
 LOCAL_WORK_DIR = BASE_TMP_DIR / f"video_processing_{SLURM_JOB_ID}"
 
 FRAME_SIZE = (2944,2944) # Extract at native resolution
-VIDEOS_PER_CHUNK = 50000  # 960GB SSD , TO BE TUNED
 
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_COPY_RETRIES = 3
 DELAY_BETWEEN_COPY_RETRIES = 5  # seconds
+FRAME_INDEX = 1
 # --- VALIDATION AND HELPER FUNCTIONS --- 
 
 def get_unique_basename(rel_video_path: Path) -> str:
@@ -264,8 +264,8 @@ def process_video_local(rel_video_path: Path) -> tuple:
             return ('error_invalid_video', str(rel_video_path))
     
         # Select a random frame (1-based index, up to the last frame)
-        rand_frame_idx = random.randint(1, total_frames - 1)
-        cap.set(cv2.CAP_PROP_POS_FRAMES, rand_frame_idx)
+        
+        cap.set(cv2.CAP_PROP_POS_FRAMES, FRAME_INDEX)
 
         ret, frame = cap.read()
 
@@ -342,7 +342,7 @@ def generate_video_list_and_file(all_videos_file: Path):
 
 # Main Processing Function on a single node 
 
-def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Path):
+def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Path, limit: int = None):
 
     """Main processing function for a single node."""
     node_name = os.environ.get('SLURMD_NODENAME', 'local-machine')
@@ -356,8 +356,12 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
             print("No videos in this chunk. Exiting.")
             return
         
+        if limit is not None and limit > 0:
+            print(f"--- !!! TEST MODE: Limiting processing to the first {limit} videos in this chunk. !!! ---")
+            video_chunk = video_chunk[:limit]
+        # ===================================================================
+        
         print(f"This node will process {len(video_chunk)} videos.")
-
         # STAGE 1: Copy data from Scratch to local SSD
         copy_start = time.perf_counter()
         failed_copies = copy_videos_to_local(video_chunk, local_input, SCRATCH_INPUT)
@@ -454,6 +458,15 @@ def main():
         type=int, 
         help="The total number of chunks the dataset is split into. Required for processing mode."
     )
+
+    parser.add_argument(
+        "--limit", 
+        type=int,
+        default=None,  # Default is None, meaning no limit unless specified
+        help="Limit the number of files processed in a chunk to N (for testing purposes)."
+    )
+
+
     args = parser.parse_args()
     
     # Define where the master list of all video files is stored
@@ -471,7 +484,7 @@ def main():
         if not all_videos_file.exists():
             print("Error: Master video list not found. Please run with --generate-list first.")
             return
-        process_chunk_on_node(args.chunk_id, args.total_chunks, all_videos_file)
+        process_chunk_on_node(args.chunk_id, args.total_chunks, all_videos_file, limit=args.limit)
 
 if __name__ == "__main__":
     main()
