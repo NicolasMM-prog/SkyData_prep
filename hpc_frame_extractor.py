@@ -392,7 +392,7 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
     
         # STAGE 3: Process results and write logs
         greyscale_records = []
-        error_logs = [f"Error log for chunk {chunk_id}:\n"]
+        error_logs = [f"\n\n Error log for chunk {chunk_id}:\n"]
         for path, reason in failed_copies:
             error_logs.append(f"COPY_TO_LOCAL_FAILED: {path} - {reason}")
     
