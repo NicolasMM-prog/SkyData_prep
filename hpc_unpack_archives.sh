@@ -38,7 +38,7 @@
 # !!! CRITICAL !!!
 # Set the array range here. It should be from 0 to (NUMBER_OF_FILES - 1).
 # Example: For 25 files, use --array=0-24
-#SBATCH --array=0-24  # <-- EDIT THIS LINE
+#SBATCH --array=0-209  # <-- EDIT THIS LINE
 
 # ==============================================================================
 # --- Configuration ---
@@ -46,8 +46,8 @@
 # Define the source and destination directories.
 # Using readonly makes them constants to prevent accidental changes.
 
-readonly SOURCE_DIR="/scratch/376/vsc37618/input_archives"
-readonly DEST_DIR="/scratch/376/vsc37618/input_videos"
+readonly SOURCE_DIR="/lustre1/scratch/376/vsc37618/input_archives"
+readonly DEST_DIR="/lustre1/scratch/376/vsc37618/input_videos"
 
 
 # ==============================================================================
