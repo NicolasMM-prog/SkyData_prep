@@ -1,13 +1,17 @@
 #!/bin/bash
+#SBATCH --clusters=wice
 #SBATCH --job-name=data_completeness_analysis
 #SBATCH --partition=batch_icelake
 #SBATCH --nodes=1
-#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=16G
 #SBATCH --time=00:15:00
-#SBATCH --output=slurm_robust_analysis_%j.out
-#SBATCH --error=slurm_robust_analysis_%j.err
+#SBATCH --account=intro_vsc37618
+#SBATCH --array=0-0
+#SBATCH --output=slurm_logs/data_completeness_analysis_%A_%a.out
+#SBATCH --error=slurm_logs/data_completeness_analysis_%A_%a.err
+# ==============================================================================
 
 # --- Environment Setup ---
 module purge

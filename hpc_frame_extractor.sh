@@ -58,8 +58,8 @@
 #SBATCH --account=intro_vsc37618
 #SBATCH --array=0-0
 
-#SBATCH --output=slurm_logs/test_video_processing_%A_%a.out
-#SBATCH --error=slurm_logs/test_video_processing_%A_%a.err
+#SBATCH --output=slurm_logs/frame_extractor%A_%a.out
+#SBATCH --error=slurm_logs/frame_extractor%A_%a.err
 
 
 # Array should be as long as TOTAL_CHUNKS,
