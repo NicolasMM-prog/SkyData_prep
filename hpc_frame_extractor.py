@@ -135,6 +135,9 @@ def get_video_chunk(chunk_id: int, total_chunks: int, all_videos_file: Path):
     start_idx = chunk_id * chunk_size
     end_idx = start_idx + chunk_size
 
+    print(f"DEBUG_GET_CHUNK: Total files={len(all_videos_list)}, Calculated chunk_size={chunk_size}")
+    print(f"DEBUG_GET_CHUNK: Calculated start_idx={start_idx}, end_idx={end_idx}")
+
     return all_videos_list[start_idx:end_idx]
 
 
