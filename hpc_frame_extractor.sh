@@ -58,8 +58,8 @@
 #SBATCH --account=intro_vsc37618
 #SBATCH --array=0-0
 
-#SBATCH --output=slurm_logs/frame_extractor%A_%a.out
-#SBATCH --error=slurm_logs/frame_extractor%A_%a.err
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor%A_%a.err
 
 
 # Array should be as long as TOTAL_CHUNKS,
@@ -71,7 +71,7 @@
 module purge
 
 module load cluster/wice/batch_sapphirerapids
-module load Python/3.11.5-GCCcore-13.2.0
+module load Python/3.12.3-GCCcore-13.3.0
 
 echo "Python module loaded" 
 

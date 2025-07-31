@@ -15,12 +15,16 @@
 #SBATCH --time=00:20:00                   # 20 minutes should be plenty
 #SBATCH --account=intro_vsc37618
 
+#SBATCH --array=0-0                       # Single task for list generation
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/video_list_%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/video_list_%A_%a.err
+
 # --- Environment Setup ---
 echo "Setting up environment for list generation..."
 
 module purge
 module load cluster/wice/batch_sapphirerapids
-module load Python/3.11.5-GCCcore-13.2.0
+module load Python/3.12.3-GCCcore-13.3.0
 
 source /lustre1/scratch/376/vsc37618/venv_sapphirerapids/bin/activate
 echo "Environment ready."
