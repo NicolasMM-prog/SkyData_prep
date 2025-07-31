@@ -48,7 +48,7 @@
 
 
 #SBATCH --clusters=wice
-#SBATCH --job-name=test_video_processing
+#SBATCH --job-name=frame_extractor
 #SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
