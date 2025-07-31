@@ -5,8 +5,6 @@
 #=======================================================
 #SBATCH --clusters=wice
 #SBATCH --job-name=generate_video_list
-#SBATCH --output=slurm_logs/generate_list_%j.out
-#SBATCH --error=slurm_logs/generate_list_%j.err
 #SBATCH --partition=batch_sapphirerapids  # Or any suitable partition
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
