@@ -119,6 +119,9 @@ if __name__ == "__main__":
     parser.add_argument("--output_dir", type=Path, default=INPUT_DIR_PATH, help="Path to the directory to save reports and logs.")
     args = parser.parse_args()
 
+    print(f"DEBUG: Input directory is: {args.input_dir.resolve()}")
+    print(f"DEBUG: Output directory is: {args.output_dir.resolve()}")
+
     args.output_dir.mkdir(parents=True, exist_ok=True)
     log_file_path = args.output_dir / "data_completeness_analysis.log"
     
