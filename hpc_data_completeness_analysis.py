@@ -81,6 +81,7 @@ def check_video_completeness(root_input: Path, output_dir: Path, log_file: Path)
                                     "minute": minute_filename.removesuffix('.mp4'), 
                                     "type": "missing_minute"
                                 })
+                                known_missing_ids.add(base_name)
             except OSError as e:
                 logger.error(f"Could not process directory {date_dir.name}. Skipping. Error: {e}")
                 continue
