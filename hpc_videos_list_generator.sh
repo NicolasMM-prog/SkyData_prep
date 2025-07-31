@@ -14,8 +14,8 @@
 #SBATCH --account=intro_vsc37618
 
 #SBATCH --array=0-0                       # Single task for list generation
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/video_list_%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/video_list_%A_%a.err
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/output/video_list_%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/error/video_list_%A_%a.err
 
 # --- Environment Setup ---
 echo "Setting up environment for list generation..."

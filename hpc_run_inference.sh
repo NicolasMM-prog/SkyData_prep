@@ -24,8 +24,8 @@
 #SBATCH --time=01:00:00
 
 
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_%A_%a.err
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_/vllm_server_%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_/vllm_server_%A_%a.err
 
 
 

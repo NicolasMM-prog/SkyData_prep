@@ -58,8 +58,8 @@
 #SBATCH --account=intro_vsc37618
 #SBATCH --array=0-2
 
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor%A_%a.err
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor/output/frame_extractor%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor/error/frame_extractor%A_%a.err
 
 
 # Array should be as long as TOTAL_CHUNKS,

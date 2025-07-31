@@ -15,8 +15,8 @@
 #SBATCH --account=intro_vsc37618
 
 #SBATCH --array=0-0                       # Single task for list generation
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames_%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames_%A_%a.err
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/output/aggregate_frames_%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/error/aggregate_frames_%A_%a.err
 
 FINAL_OUTPUT_DIR="/lustre1/scratch/376/vsc37618/output_frames"
 TEMP_DIRS_PATTERN="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_*"

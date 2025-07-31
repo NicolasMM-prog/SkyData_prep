@@ -32,8 +32,8 @@
 #SBATCH --time=00:30:00      
 #SBATCH --account=intro_vsc37618
 
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/unpack_archives_%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/unpack_archives_%A_%a.err
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/output/unpack_archives_%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/error/unpack_archives_%A_%a.err
 
 #SBATCH --array=0-209  # <-- EDIT THIS LINE
 

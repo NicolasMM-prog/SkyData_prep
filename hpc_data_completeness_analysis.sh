@@ -9,8 +9,8 @@
 #SBATCH --time=00:15:00
 #SBATCH --account=intro_vsc37618
 #SBATCH --array=0-0
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/data_completeness_analysis_%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/data_completeness_analysis_%A_%a.err
+#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/data_completeness_analysis_/output/data_completeness_analysis_%A_%a.out
+#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/data_completeness_analysis_/error/data_completeness_analysis_%A_%a.err
 # ==============================================================================
 
 # --- Environment Setup ---
