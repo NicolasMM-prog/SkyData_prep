@@ -81,7 +81,7 @@ echo "Virtual environment activated."
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
 readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
 readonly TOTAL_CHUNKS=15 # SHOULD MATCH ARRAY SIZE
-readonly TESTING_LIMIT=3000 # Limit for testing purposes, adjust as needed
+readonly TESTING_LIMIT=1000 # Limit for testing purposes, adjust as needed
 
 # ==============================================================================
 # --- Script Execution ---
