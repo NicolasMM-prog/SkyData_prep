@@ -116,7 +116,7 @@ try:
         print(f"  > Saved to: {plot_path_histogram}")
         plt.close(fig3)
 
-        print("\nAll plots generated successfully.")
+        print("\n✅ All plots generated successfully.")
 
 except Exception as e:
     print(f"\nAn error occurred: {e}")

@@ -106,7 +106,7 @@ def check_video_completeness(root_input: Path, output_dir: Path, log_file: Path)
         else:
             logger.info("No missing minutes found in the processed hour directories.")
 
-        logger.info("Video completeness check finished successfully.")
+        logger.info("\n✅ Video completeness check finished successfully.")
 
     finally:
         # This block is guaranteed to run, ensuring cleanup.

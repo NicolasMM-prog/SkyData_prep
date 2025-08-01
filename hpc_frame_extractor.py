@@ -34,7 +34,7 @@ VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
 # Configuration 
 SCRATCH_INPUT = VSC_SCRATCH_PATH / "input_videos"
-SCRATCH_OUTPUT = VSC_SCRATCH_PATH / "output_frames"  
+SCRATCH_OUTPUT = VSC_SCRATCH_PATH / "output_random_frames/images"  
 
 TMPDIR_PATH_STR = os.environ.get('TMPDIR', './tmp')
 BASE_TMP_DIR = Path(TMPDIR_PATH_STR)
@@ -267,10 +267,12 @@ def process_video_local(rel_video_path: Path) -> tuple:
             return ('error_invalid_video', str(rel_video_path))
     
         # Select a random frame (1-based index, up to the last frame)
-        
+        FRAME_INDEX = random.randint(1,total_frames)
+
         cap.set(cv2.CAP_PROP_POS_FRAMES, FRAME_INDEX)
 
         ret, frame = cap.read()
+
 
         if not ret or not is_valid_frame(frame):
             return ('error_read_frame', str(rel_video_path))
