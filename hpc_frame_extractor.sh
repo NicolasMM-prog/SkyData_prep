@@ -52,11 +52,11 @@
 #SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=18
+#SBATCH --cpus-per-task=48
 #SBATCH --mem=200G
-#SBATCH --time=00:30:00
+#SBATCH --time=01:30:00
 #SBATCH --account=intro_vsc37618
-#SBATCH --array=0-2
+#SBATCH --array=0-14
 
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor/output/frame_extractor%A_%a.out
 #SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor/error/frame_extractor%A_%a.err
@@ -81,7 +81,6 @@ echo "Virtual environment activated."
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
 readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
 readonly TOTAL_CHUNKS=15 # SHOULD MATCH ARRAY SIZE
-readonly TESTING_LIMIT=1000 # Limit for testing purposes, adjust as needed
 
 # ==============================================================================
 # --- Script Execution ---
@@ -103,7 +102,6 @@ cd "$SCRIPT_DIR"
 python "$PYTHON_SCRIPT" \
     --chunk-id="$SLURM_ARRAY_TASK_ID" \
     --total-chunks="$TOTAL_CHUNKS" \
-    --limit="$TESTING_LIMIT"
 echo "========================================================================="
 echo "--- Job Task $SLURM_ARRAY_TASK_ID Finished ---"
 echo "========================================================================="
