@@ -29,20 +29,20 @@ echo "--- Starting Aggregation Job ---"
 # The --remove-source-files flag will move the files, which is more efficient and
 # helps with cleanup.
 echo "Aggregating images..."
-rsync -a --remove-source-files ${TEMP_DIRS_PATTERN}/images/ ${FINAL_OUTPUT_DIR}/
+rsync -a --remove-source-files ${TEMP_DIRS_PATTERN} ${FINAL_OUTPUT_DIR}/
 
 # --- 2. Aggregate Logs and CSVs ---
 echo "Aggregating log and CSV files..."
 
 # Use 'find' to robustly locate and concatenate all error logs.
 # This will not fail if some chunks have no errors.
-find ${TEMP_DIRS_PATTERN} -type f -name "error_log.txt" -exec cat {} + > "${FINAL_OUTPUT_DIR}/master_error_log.txt"
+find ${TEMP_DIRS_PATTERN} -type f -name "error_log.txt" -exec cat {} + > "${FINAL_BASE_DIR}/master_error_log.txt"
 
 # Use a two-step process for CSVs to handle the header correctly.
 # First, find A header (any header) and write it to the master file.
-find ${TEMP_DIRS_PATTERN} -type f -name "greyscale_records.csv" -print -quit | xargs head -n 1 > "${FINAL_OUTPUT_DIR}/master_greyscale_report.csv"
+find ${TEMP_DIRS_PATTERN} -type f -name "greyscale_records.csv" -print -quit | xargs head -n 1 > "${FINAL_BASE_DIR}/master_greyscale_report.csv"
 # Then, find all CSVs and append their content (skipping their individual headers).
-find ${TEMP_DIRS_PATTERN} -type f -name "greyscale_records.csv" -exec tail -n +2 {} + >> "${FINAL_OUTPUT_DIR}/master_greyscale_report.csv"
+find ${TEMP_DIRS_PATTERN} -type f -name "greyscale_records.csv" -exec tail -n +2 {} + >> "${FINAL_BASE_DIR}/master_greyscale_report.csv"
 
 # --- 3. Cleanup ---
 echo "Cleaning up empty temporary chunk directories..."
