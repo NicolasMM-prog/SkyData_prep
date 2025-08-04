@@ -18,8 +18,8 @@
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/output/aggregate_frames_%A_%a.out
 #SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/error/aggregate_frames_%A_%a.err
 
-FINAL_OUTPUT_DIR="/lustre1/scratch/376/vsc37618/output_frames"
-TEMP_DIRS_PATTERN="/lustre1/scratch/376/vsc37618/output_frames/tmp_chunk_*"
+FINAL_OUTPUT_DIR="/lustre1/scratch/376/vsc37618/output_random_frames"
+TEMP_DIRS_PATTERN="/lustre1/scratch/376/vsc37618/output_random_frames/tmp_chunk_*"
 
 echo "--- Starting Aggregation Job ---"
 
