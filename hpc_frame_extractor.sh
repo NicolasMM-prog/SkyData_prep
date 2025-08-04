@@ -52,7 +52,7 @@
 #SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=48
+#SBATCH --cpus-per-task=24
 #SBATCH --mem=200G
 #SBATCH --time=00:30:00
 #SBATCH --account=intro_vsc37618
