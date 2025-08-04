@@ -101,7 +101,7 @@ cd "$SCRIPT_DIR"
 
 python "$PYTHON_SCRIPT" \
     --chunk-id="$SLURM_ARRAY_TASK_ID" \
-    --total-chunks="$TOTAL_CHUNKS" \
+    --total-chunks="$TOTAL_CHUNKS"
 echo "========================================================================="
 echo "--- Job Task $SLURM_ARRAY_TASK_ID Finished ---"
 echo "========================================================================="
