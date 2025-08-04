@@ -430,7 +430,7 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
 
         # STAGE 4: Copy results (images) from local SSD back to Scratch
         upload_start = time.perf_counter()
-        copy_results_to_scratch(local_output, chunk_output_dir)
+        copy_results_to_scratch(local_output, chunk_output_dir / "images")
         print(f"Result upload took {time.perf_counter() - upload_start:.2f}s")
 
         # Final summary for this node

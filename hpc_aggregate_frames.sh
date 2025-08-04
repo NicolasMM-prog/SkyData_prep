@@ -29,7 +29,7 @@ echo "--- Starting Aggregation Job ---"
 # The --remove-source-files flag will move the files, which is more efficient and
 # helps with cleanup.
 echo "Aggregating images..."
-rsync -a --remove-source-files ${TEMP_DIRS_PATTERN} ${FINAL_OUTPUT_DIR}/
+rsync -a --remove-source-files ${TEMP_DIRS_PATTERN}/images/ ${FINAL_OUTPUT_DIR}/
 
 # --- 2. Aggregate Logs and CSVs ---
 echo "Aggregating log and CSV files..."
