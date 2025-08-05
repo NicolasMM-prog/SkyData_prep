@@ -267,7 +267,7 @@ def process_video_local(rel_video_path: Path) -> tuple:
             return ('error_invalid_video', str(rel_video_path))
     
         # Select a random frame (1-based index, up to the last frame)
-        FRAME_INDEX = random.randint(1,total_frames)
+        FRAME_INDEX = 1
 
         cap.set(cv2.CAP_PROP_POS_FRAMES, FRAME_INDEX)
 
