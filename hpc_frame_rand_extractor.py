@@ -266,8 +266,10 @@ def process_video_local(rel_video_path: Path) -> tuple:
         if not is_valid_video(total_frames):
             return ('error_invalid_video', str(rel_video_path))
     
+        # Set the frame to extract (randomly chosen)
+        random_frame_index = random.randint(0, total_frames - 1)  # Random
 
-        cap.set(cv2.CAP_PROP_POS_FRAMES, MAX_FRAME_INDEX)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, random_frame_index)  # Set to last frame
 
         ret, frame = cap.read()
 

@@ -79,7 +79,7 @@ source /lustre1/scratch/376/vsc37618/venv_sapphirerapids/bin/activate
 echo "Virtual environment activated."
 
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
-readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
+readonly PYTHON_SCRIPT="hpc_frame_0_extractor.py"
 readonly TOTAL_CHUNKS=15 # SHOULD MATCH ARRAY SIZE
 
 # ==============================================================================
