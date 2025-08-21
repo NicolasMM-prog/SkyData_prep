@@ -47,7 +47,7 @@ FRAME_SIZE = (2944,2944) # Extract at native resolution
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_COPY_RETRIES = 3
 DELAY_BETWEEN_COPY_RETRIES = 5  # seconds
-FRAME_INDEX = 1
+MAX_FRAME_INDEX = 59  # Maximum frame index to extract (0-based)
 # --- VALIDATION AND HELPER FUNCTIONS --- 
 
 def get_unique_basename(rel_video_path: Path) -> str:
@@ -266,10 +266,8 @@ def process_video_local(rel_video_path: Path) -> tuple:
         if not is_valid_video(total_frames):
             return ('error_invalid_video', str(rel_video_path))
     
-        # Select a random frame (1-based index, up to the last frame)
-        FRAME_INDEX = 1
 
-        cap.set(cv2.CAP_PROP_POS_FRAMES, FRAME_INDEX)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, MAX_FRAME_INDEX)
 
         ret, frame = cap.read()
 
