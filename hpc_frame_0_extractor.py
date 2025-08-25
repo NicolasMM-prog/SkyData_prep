@@ -34,7 +34,7 @@ VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
 # Configuration 
 SCRATCH_INPUT = VSC_SCRATCH_PATH / "input_videos"
-SCRATCH_OUTPUT = VSC_SCRATCH_PATH / "output_random_frames"  
+SCRATCH_OUTPUT = VSC_SCRATCH_PATH / "output_frames_0"  
 
 TMPDIR_PATH_STR = os.environ.get('TMPDIR', './tmp')
 BASE_TMP_DIR = Path(TMPDIR_PATH_STR)
