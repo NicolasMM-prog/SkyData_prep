@@ -18,6 +18,8 @@
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/output/aggregate_frames_%A_%a.out
 #SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/error/aggregate_frames_%A_%a.err
 
+set -e # Exit immediately if a command exits with a non-zero status
+
 FINAL_BASE_DIR="/lustre1/scratch/376/vsc37618/output_frames_random"
 TEMP_DIRS_PATTERN="${FINAL_BASE_DIR}/tmp_chunk_*"
 FINAL_OUTPUT_DIR="${FINAL_BASE_DIR}/images"
@@ -29,7 +31,7 @@ echo "--- Starting Aggregation Job ---"
 # The --remove-source-files flag will move the files, which is more efficient and
 # helps with cleanup.
 echo "Aggregating images..."
-rsync -a --remove-source-files ${TEMP_DIRS_PATTERN}/images/"${FINAL_OUTPUT_DIR}/"
+rsync -a --remove-source-files ${TEMP_DIRS_PATTERN}/images/ ${FINAL_OUTPUT_DIR}/
 
 # --- 2. Aggregate Logs and CSVs ---
 echo "Aggregating log and CSV files..."
