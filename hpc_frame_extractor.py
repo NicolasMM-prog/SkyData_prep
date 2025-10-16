@@ -537,6 +537,7 @@ def main():
             args.total_chunks, 
             all_videos_file, 
             args.frame_extraction_mode,
+            scratch_output=scratch_output_path,
             limit=args.limit
             )
 
