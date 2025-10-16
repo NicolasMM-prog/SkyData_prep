@@ -18,7 +18,6 @@
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/output/aggregate_frames_%A_%a.out
 #SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/error/aggregate_frames_%A_%a.err
 
-set -e # Exit immediately if a command exits with a non-zero status
 
 FINAL_BASE_DIR="/lustre1/scratch/376/vsc37618/output_frames_random"
 TEMP_DIRS_PATTERN="${FINAL_BASE_DIR}/tmp_chunk_*"
