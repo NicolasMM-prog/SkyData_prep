@@ -54,7 +54,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=48
 #SBATCH --mem=200G
-#SBATCH --time=01:30:00
+#SBATCH --time=00:10:00
 #SBATCH --account=lp_electa_ds_energy
 #SBATCH --array=0-14
 
