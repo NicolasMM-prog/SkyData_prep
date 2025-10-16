@@ -102,6 +102,7 @@ cd "$SCRIPT_DIR"
 python "$PYTHON_SCRIPT" \
     --chunk-id="$SLURM_ARRAY_TASK_ID" \
     --total-chunks="$TOTAL_CHUNKS" \
+    --limit=1000 \
     --frame_extraction_mode="random"
 echo "========================================================================="
 echo "--- Job Task $SLURM_ARRAY_TASK_ID Finished ---"

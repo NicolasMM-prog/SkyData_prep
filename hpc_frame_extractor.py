@@ -35,7 +35,6 @@ VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
 # Configuration 
 SCRATCH_INPUT = VSC_SCRATCH_PATH / "input_videos"
-SCRATCH_OUTPUT = None # Will be set based on frame extraction mode later
 
 TMPDIR_PATH_STR = os.environ.get('TMPDIR', './tmp')
 BASE_TMP_DIR = Path(TMPDIR_PATH_STR)
@@ -216,7 +215,7 @@ def get_available_cores():
 # --- Local Video Processing Functions ---
 # =========================================
 
-def process_video_local(rel_video_path: Path, frame_extraction_mode) -> tuple:
+def process_video_local(rel_video_path: Path, frame_extraction_mode, scratch_output: Path) -> tuple:
     """
 
     Process a single video file on local SSD: extract a frame determined by 'frame_extraction_mode' , downsample, save as JPG
@@ -245,7 +244,7 @@ def process_video_local(rel_video_path: Path, frame_extraction_mode) -> tuple:
     unique_filename = f"{base_name}.jpg"
     
     output_image_path = local_output / date / hour / unique_filename
-    final_output_path = SCRATCH_OUTPUT / date / hour / unique_filename
+    final_output_path = scratch_output / date / hour / unique_filename
 
     if final_output_path.exists():
         return ('already_done', None)
@@ -354,7 +353,12 @@ def generate_video_list_and_file(all_videos_file: Path):
 
 # Main Processing Function on a single node 
 
-def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Path, frame_extraction_mode, limit: int = None):
+def process_chunk_on_node(chunk_id: int, 
+                          total_chunks: int, 
+                          all_videos_file: Path, 
+                          frame_extraction_mode, 
+                          scratch_output: Path,
+                          limit: int = None):
 
     """Main processing function for a single node."""
     node_name = os.environ.get('SLURMD_NODENAME', 'local-machine')
@@ -385,7 +389,10 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
         num_cores = get_available_cores()
         print(f"Processing {len(videos_to_process)} videos with {num_cores} cores...")
 
-        process_func = partial(process_video_local, frame_extraction_mode=frame_extraction_mode)
+        process_func = partial(
+            process_video_local, 
+            frame_extraction_mode=frame_extraction_mode, 
+            scratch_output=scratch_output)
         
         with Pool(processes=num_cores) as pool:
             results = list(tqdm(
@@ -413,7 +420,7 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
                 error_logs.append(f"{status.upper()}: {data}")
 
         # Each chunk gets its own unique temporary output directory on scratch
-        chunk_output_dir = SCRATCH_OUTPUT / f"tmp_chunk_{chunk_id:03d}"
+        chunk_output_dir = scratch_output / f"tmp_chunk_{chunk_id:03d}"
         chunk_output_dir.mkdir(parents=True, exist_ok=True)
 
         # Write logs to the final (local) output directory, named by chunk
@@ -510,18 +517,19 @@ def main():
             return
     
 
+        scratch_output_path = None
         if args.frame_extraction_mode == "random":
-            SCRATCH_OUTPUT = VSC_SCRATCH_PATH / "output_frames_random"
+            scratch_output_path = VSC_SCRATCH_PATH / "output_frames_random"
         else:
             try: 
                 frame_index = int(args.frame_extraction_mode)
-                SCRATCH_OUTPUT = VSC_SCRATCH_PATH / f"output_frames_{frame_index}" #This frame will be set to zero index for the first frame
+                scratch_output_path = VSC_SCRATCH_PATH / f"output_frames_{frame_index}" #This frame will be set to zero index for the first frame
             except ValueError:
                 parser.error("--frame-extraction-mode must be 'random' or an integer frame index.")
             
         print(f"Mode: Processing chunk {args.chunk_id}/{args.total_chunks}.")
         print(f"Frame Extraction Mode: {args.frame_extraction_mode}")
-        print(f"Output will be saved to: {SCRATCH_OUTPUT}")
+        print(f"Output will be saved to: {scratch_output_path}")
 
 
         process_chunk_on_node(
