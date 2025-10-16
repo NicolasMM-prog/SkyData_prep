@@ -18,7 +18,7 @@
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/output/aggregate_frames_%A_%a.out
 #SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/error/aggregate_frames_%A_%a.err
 
-FINAL_BASE_DIR="/lustre1/scratch/376/vsc37618/output_0th_frames"
+FINAL_BASE_DIR="/lustre1/scratch/376/vsc37618/output_frames_random"
 TEMP_DIRS_PATTERN="${FINAL_BASE_DIR}/tmp_chunk_*"
 FINAL_OUTPUT_DIR="${FINAL_BASE_DIR}/images"
 
