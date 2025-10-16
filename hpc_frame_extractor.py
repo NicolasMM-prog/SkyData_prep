@@ -332,7 +332,7 @@ def generate_video_list_and_file(all_videos_file: Path):
     print(f"Searching for files in {SCRATCH_INPUT} matching pattern: '{glob_pattern}'")
 
     # Use rglob to search recursively. The paths will be absolute.
-    all_absolute_paths = SCRATCH_INPUT.rglob(glob_pattern)
+    all_absolute_paths = SCRATCH_INPUT.glob(glob_pattern)
     
     # We need to convert them to relative paths for consistency
     video_paths_relative = [p.relative_to(SCRATCH_INPUT) for p in all_absolute_paths]
