@@ -30,7 +30,7 @@
 #SBATCH --cpus-per-task=1  
 #SBATCH --mem=20G             # 20GB of memory should be plenty
 #SBATCH --time=00:30:00      
-#SBATCH --account=intro_vsc37618
+#SBATCH --account=lp_electa_ds_energy
 
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/output/unpack_archives_%A_%a.out
 #SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/error/unpack_archives_%A_%a.err

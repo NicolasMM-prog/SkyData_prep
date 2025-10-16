@@ -55,7 +55,7 @@
 #SBATCH --cpus-per-task=48
 #SBATCH --mem=200G
 #SBATCH --time=01:30:00
-#SBATCH --account=intro_vsc37618
+#SBATCH --account=lp_electa_ds_energy
 #SBATCH --array=0-14
 
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor/output/frame_rand_extractor%A_%a.out
@@ -79,7 +79,7 @@ source /lustre1/scratch/376/vsc37618/venv_sapphirerapids/bin/activate
 echo "Virtual environment activated."
 
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
-readonly PYTHON_SCRIPT="hpc_frame_rand_extractor.py"
+readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
 readonly TOTAL_CHUNKS=15 # SHOULD MATCH ARRAY SIZE
 
 # ==============================================================================
@@ -101,7 +101,8 @@ cd "$SCRIPT_DIR"
 
 python "$PYTHON_SCRIPT" \
     --chunk-id="$SLURM_ARRAY_TASK_ID" \
-    --total-chunks="$TOTAL_CHUNKS"
+    --total-chunks="$TOTAL_CHUNKS" \
+    --frame_extraction_mode="random"
 echo "========================================================================="
 echo "--- Job Task $SLURM_ARRAY_TASK_ID Finished ---"
 echo "========================================================================="

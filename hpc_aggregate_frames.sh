@@ -12,7 +12,7 @@
 #SBATCH --cpus-per-task=1                 # Only needs one core
 #SBATCH --mem=4G                          # Doesn't need much memory
 #SBATCH --time=00:20:00                   # 20 minutes should be plenty
-#SBATCH --account=intro_vsc37618
+#SBATCH --account=lp_electa_ds_energy
 
 #SBATCH --array=0-0                       # Single task for list generation
 #SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/output/aggregate_frames_%A_%a.out

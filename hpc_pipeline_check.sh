@@ -18,7 +18,7 @@
 #SBATCH --cpus-per-task=1      # A single-threaded task
 #SBATCH --mem=8G               # 8GB is very safe for reading the lists into memory
 #SBATCH --time=00:15:00      # 15 minutes should be more than enough
-#SBATCH --account=intro_vsc37618
+#SBATCH --account=lp_electa_ds_energy
 
 # --- Define log file paths ---
 # It's good practice to create the log directories beforehand

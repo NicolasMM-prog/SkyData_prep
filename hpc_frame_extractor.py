@@ -27,6 +27,7 @@ import time
 from collections import Counter
 from pathlib import Path
 from multiprocessing import Pool, cpu_count
+from functools import partial
 from tqdm import tqdm
 
 VSC_SCRATCH_PATH_STR = os.environ.get('VSC_SCRATCH', './scratch')
@@ -34,7 +35,7 @@ VSC_SCRATCH_PATH = Path(VSC_SCRATCH_PATH_STR)
 
 # Configuration 
 SCRATCH_INPUT = VSC_SCRATCH_PATH / "input_videos"
-SCRATCH_OUTPUT = VSC_SCRATCH_PATH / "output_frames_random"  
+SCRATCH_OUTPUT = None # Will be set based on frame extraction mode later
 
 TMPDIR_PATH_STR = os.environ.get('TMPDIR', './tmp')
 BASE_TMP_DIR = Path(TMPDIR_PATH_STR)
@@ -215,10 +216,10 @@ def get_available_cores():
 # --- Local Video Processing Functions ---
 # =========================================
 
-def process_video_local(rel_video_path: Path) -> tuple:
+def process_video_local(rel_video_path: Path, frame_extraction_mode) -> tuple:
     """
 
-    Process a single video file on local SSD: extract a random frame, downsample, save as JPG
+    Process a single video file on local SSD: extract a frame determined by 'frame_extraction_mode' , downsample, save as JPG
     with a unique filename (YYYYMMDD_HH_MM.jpg), and mark it as done.
 
     This is the function that will be run in parallel by the worker processes in the Pool.
@@ -258,21 +259,21 @@ def process_video_local(rel_video_path: Path) -> tuple:
     
     try:
         total_frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
-
-        if not np.isfinite(total_frames):
-            return ('error_frame_count', str(rel_video_path))
-
-        total_frames = int(total_frames)
-        if not is_valid_video(total_frames):
+        if not np.isfinite(total_frames) or not is_valid_video(int(total_frames)):
             return ('error_invalid_video', str(rel_video_path))
-    
-        # Set the frame to extract (randomly chosen)
-        random_frame_index = random.randint(0, total_frames - 1)  # Random
+        total_frames = int(total_frames)
+        
 
-        cap.set(cv2.CAP_PROP_POS_FRAMES, random_frame_index)  # Set to last frame
+        # Frame extraction logic
+        if frame_extraction_mode == "random":
+            frame_index_to_extract = random.randint(0, min(total_frames - 1, MAX_FRAME_INDEX))
+        else:
+            frame_index_to_extract = int(frame_extraction_mode)
+            if frame_index_to_extract < 0 or frame_index_to_extract >= total_frames:
+                return ('error_frame_index_out_of_bounds', str(rel_video_path))
 
+        cap.set(cv2.CAP_PROP_POS_FRAMES, frame_index_to_extract)  # Set to last frame
         ret, frame = cap.read()
-
 
         if not ret or not is_valid_frame(frame):
             return ('error_read_frame', str(rel_video_path))
@@ -353,7 +354,7 @@ def generate_video_list_and_file(all_videos_file: Path):
 
 # Main Processing Function on a single node 
 
-def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Path, limit: int = None):
+def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Path, frame_extraction_mode, limit: int = None):
 
     """Main processing function for a single node."""
     node_name = os.environ.get('SLURMD_NODENAME', 'local-machine')
@@ -384,9 +385,11 @@ def process_chunk_on_node(chunk_id: int, total_chunks: int, all_videos_file: Pat
         num_cores = get_available_cores()
         print(f"Processing {len(videos_to_process)} videos with {num_cores} cores...")
 
+        process_func = partial(process_video_local, frame_extraction_mode=frame_extraction_mode)
+        
         with Pool(processes=num_cores) as pool:
             results = list(tqdm(
-                pool.imap_unordered(process_video_local, videos_to_process),
+                pool.imap_unordered(process_func, videos_to_process),
                 total=len(videos_to_process),
                 desc="Processing on local SSD"
             ))
@@ -480,6 +483,13 @@ def main():
         help="Limit the number of files processed in a chunk to N (for testing purposes)."
     )
 
+    parser.add_argument(
+        "--frame_extraction_mode",
+        type=str,
+        default="random",
+        help="Frame extraction mode: 'random' or a specific frame index (e.g., '0')."
+    )
+
 
     args = parser.parse_args()
     
@@ -491,14 +501,36 @@ def main():
         generate_video_list_and_file(all_videos_file)
         print("List generation complete.")
     else:
-        print(f"Mode: Processing chunk {args.chunk_id}/{args.total_chunks}.")
+        
         if args.chunk_id is None or args.total_chunks is None:
             parser.error("In processing mode, --chunk-id and --total-chunks are required.")
         
         if not all_videos_file.exists():
             print("Error: Master video list not found. Please run with --generate-list first.")
             return
-        process_chunk_on_node(args.chunk_id, args.total_chunks, all_videos_file, limit=args.limit)
+    
+
+        if args.frame_extraction_mode == "random":
+            SCRATCH_OUTPUT = VSC_SCRATCH_PATH / "output_frames_random"
+        else:
+            try: 
+                frame_index = int(args.frame_extraction_mode)
+                SCRATCH_OUTPUT = VSC_SCRATCH_PATH / f"output_frames_{frame_index}" #This frame will be set to zero index for the first frame
+            except ValueError:
+                parser.error("--frame-extraction-mode must be 'random' or an integer frame index.")
+            
+        print(f"Mode: Processing chunk {args.chunk_id}/{args.total_chunks}.")
+        print(f"Frame Extraction Mode: {args.frame_extraction_mode}")
+        print(f"Output will be saved to: {SCRATCH_OUTPUT}")
+
+
+        process_chunk_on_node(
+            args.chunk_id, 
+            args.total_chunks, 
+            all_videos_file, 
+            args.frame_extraction_mode,
+            limit=args.limit
+            )
 
 if __name__ == "__main__":
     main()

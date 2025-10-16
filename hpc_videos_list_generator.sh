@@ -5,13 +5,13 @@
 #=======================================================
 #SBATCH --clusters=wice
 #SBATCH --job-name=generate_video_list
-#SBATCH --partition=batch_sapphirerapids  # Or any suitable partition
+#SBATCH --partition=batch_sapphirerapids  
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=1                 # Only needs one core
-#SBATCH --mem=4G                          # Doesn't need much memory
-#SBATCH --time=00:20:00                   # 20 minutes should be plenty
-#SBATCH --account=intro_vsc37618
+#SBATCH --cpus-per-task=1                
+#SBATCH --mem=4G                          
+#SBATCH --time=00:20:00                   
+#SBATCH --account=lp_electa_ds_energy
 
 #SBATCH --array=0-0                       # Single task for list generation
 
@@ -38,7 +38,7 @@ cd "$SCRIPT_DIR"
 
 echo "Running Python script to generate the video list..."
 
-# This is the key part: run the script with the --generate-list flag
+#  --generate-list flag to run script in list generation mode
 python "$PYTHON_SCRIPT" --generate-list
 
 echo "List generation script finished."
