@@ -75,7 +75,7 @@ module load Python/3.12.3-GCCcore-13.3.0
 
 echo "Python module loaded" 
 
-source /lustre1/scratch/376/vsc37618/venv_sapphirerapids/bin/activate
+source /lustre1/scratch/376/vsc37618/venv_batch_sapphirerapids/bin/activate
 echo "Virtual environment activated."
 
 readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"

@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --clusters=wice
 #SBATCH --job-name=data_completeness_analysis
-#SBATCH --partition=batch_icelake
+#SBATCH --partition=batch_sapphirerapids
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=8
@@ -21,7 +21,7 @@ module load Python/3.12.3-GCCcore-13.3.0
 
 echo "Python module loaded" 
 
-source /lustre1/scratch/376/vsc37618/venv_sapphirerapids/bin/activate
+source /lustre1/scratch/376/vsc37618/venv_batch_sapphirerapids/bin/activate
 echo "Virtual environment activated."
 
 # --- Configuration ---
