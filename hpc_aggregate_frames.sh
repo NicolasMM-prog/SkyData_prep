@@ -25,52 +25,52 @@ TEMP_DIRS_PATTERN="${FINAL_BASE_DIR}/tmp_chunk_*"
 FINAL_OUTPUT_DIR="${FINAL_BASE_DIR}/images"
 
 echo "--- Starting Aggregation Job ---"
+echo "Source Pattern: ${TEMP_DIRS_PATTERN}"
+echo "Final Image Destination: ${FINAL_OUTPUT_DIR}"
 
 # --- 1. Ensure the final destination directory exists ---
 mkdir -p "${FINAL_OUTPUT_DIR}"
 
 # --- 2. Aggregate Images ---
 echo "Aggregating images..."
-# Check if there are any source directories before running rsync to prevent errors.
+# Check if there are any image directories to move to prevent rsync from failing on an empty glob.
 if compgen -G "${TEMP_DIRS_PATTERN}/images/" > /dev/null; then
+    # With 'set -e', if this rsync fails, the script will HALT and the cleanup command will NOT run.
     rsync -a --remove-source-files ${TEMP_DIRS_PATTERN}/images/ "${FINAL_OUTPUT_DIR}/"
 else
     echo "No image directories found to aggregate."
 fi
 
-# --- 3. Aggregate Logs and CSVs (Robust Method) ---
-echo "Aggregating log and CSV files..."
+# --- 3. Aggregate Logs (Text and CSV) ---
+echo "Aggregating log files..."
 
-# --- Aggregate Error Logs ---
-# This robust method finds files, checks if any exist, then processes them.
+# --- Aggregate Error Logs (Plain Text) ---
+# This method finds all error.txt files and concatenates them.
 # It will NOT fail if no error logs are found.
-# NOTE: Update "error_log.csv" if you are still using "error_log.txt"
-error_files=($(find ${TEMP_DIRS_PATTERN} -type f -name "error_log.csv" 2>/dev/null || true))
+error_files=($(find ${TEMP_DIRS_PATTERN} -type f -name "error_log.txt" 2>/dev/null || true))
 if [ ${#error_files[@]} -gt 0 ]; then
-    echo "Found ${#error_files[@]} error logs. Aggregating..."
-    # Take the header from the first file found.
-    head -n 1 "${error_files[0]}" > "${FINAL_BASE_DIR}/master_error_log.csv"
-    # Append the data (tail -n +2 skips the header) from all found files.
-    find ${TEMP_DIRS_PATTERN} -type f -name "error_log.csv" -exec tail -n +2 {} + >> "${FINAL_BASE_DIR}/master_error_log.csv"
+    echo "Found ${#error_files[@]} error logs. Concatenating..."
+    # Simply 'cat' all found files into the master log.
+    cat "${error_files[@]}" > "${FINAL_BASE_DIR}/master_error_log.txt"
 else
     echo "No error logs found to aggregate."
 fi
 
-# --- Aggregate Greyscale Reports ---
-# This uses the same robust method for greyscale reports.
+# --- Aggregate Greyscale Reports (CSV) ---
+# This method handles the CSV header correctly and is robust against no files being found.
 greyscale_files=($(find ${TEMP_DIRS_PATTERN} -type f -name "greyscale_records.csv" 2>/dev/null || true))
 if [ ${#greyscale_files[@]} -gt 0 ]; then
     echo "Found ${#greyscale_files[@]} greyscale reports. Aggregating..."
     # Take the header from the first file found.
     head -n 1 "${greyscale_files[0]}" > "${FINAL_BASE_DIR}/master_greyscale_report.csv"
-    # Append the data from all found files.
+    # Append the data (tail -n +2 skips the header) from all found files.
     find ${TEMP_DIRS_PATTERN} -type f -name "greyscale_records.csv" -exec tail -n +2 {} + >> "${FINAL_BASE_DIR}/master_greyscale_report.csv"
 else
     echo "No greyscale reports found to aggregate."
 fi
 
 # --- 4. Cleanup ---
-# This command will now be reached reliably.
+# This command will now be reached reliably because the steps above are robust.
 echo "Cleaning up temporary chunk directories..."
 # Check if there are any directories to remove before running rm.
 if compgen -d "${TEMP_DIRS_PATTERN}" > /dev/null; then
