@@ -18,7 +18,7 @@
 
 # --- SAFETY FIRST: Exit immediately if a command fails ---
 set -e
-
+set -x
 # --- Configuration ---
 FINAL_BASE_DIR="/lustre1/scratch/376/vsc37618/output_frames_random"
 TEMP_DIRS_PATTERN="${FINAL_BASE_DIR}/tmp_chunk_*"
@@ -33,12 +33,12 @@ mkdir -p "${FINAL_OUTPUT_DIR}"
 
 # --- 2. Aggregate Images ---
 echo "Aggregating images..."
-# Check if there are any image directories to move to prevent rsync from failing on an empty glob.
-if compgen -G "${TEMP_DIRS_PATTERN}/images/" > /dev/null; then
-    # With 'set -e', if this rsync fails, the script will HALT and the cleanup command will NOT run.
+# Use a subshell with shopt to safely check if the glob matches anything
+if (shopt -s nullglob; files=(${TEMP_DIRS_PATTERN}/images/); (( ${#files[@]} > 0 ))); then
+    # With 'set -e', if this rsync fails, the script will HALT.
     rsync -a --remove-source-files ${TEMP_DIRS_PATTERN}/images/ "${FINAL_OUTPUT_DIR}/"
 else
-    echo "No image directories found to aggregate."
+    echo "No image directories found to aggregate. Skipping."
 fi
 
 # --- 3. Aggregate Logs (Text and CSV) ---
@@ -73,10 +73,13 @@ fi
 # This command will now be reached reliably because the steps above are robust.
 echo "Cleaning up temporary chunk directories..."
 # Check if there are any directories to remove before running rm.
-if compgen -d "${TEMP_DIRS_PATTERN}" > /dev/null; then
+if (shopt -s nullglob; dirs=(${TEMP_DIRS_PATTERN}); (( ${#dirs[@]} > 0 ))); then
+    echo "Found temporary directories to clean up. Removing..."
     rm -rf ${TEMP_DIRS_PATTERN}
 else
-    echo "No temporary directories found to clean up."
+    echo "No temporary directories found to clean up. Skipping."
 fi
 
+# --- Turn off debugging output for a clean final message ---
+set +x
 echo "Aggregation complete."
