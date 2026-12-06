@@ -18,14 +18,14 @@
 #SBATCH --cpus-per-task=1      # A single-threaded task
 #SBATCH --mem=8G               # 8GB is very safe for reading the lists into memory
 #SBATCH --time=00:15:00      # 15 minutes should be more than enough
-#SBATCH --account=lp_electa_ds_energy
+#SBATCH --account=<your_credit_account>   # set to your own VSC credit account
 
 # --- Define log file paths ---
 # It's good practice to create the log directories beforehand
-# mkdir -p /lustre1/scratch/376/vsc37618/slurm_logs/pipeline_check/
+# mkdir -p ${VSC_SCRATCH}/slurm_logs/pipeline_check/
 
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/pipeline_check/verify_completeness_%A.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/pipeline_check/verify_completeness_%A.err
+#SBATCH --output=slurm_logs/pipeline_check/verify_completeness_%A.out
+#SBATCH --error=slurm_logs/pipeline_check/verify_completeness_%A.err
 
 
 # --- Environment Setup ---
@@ -39,7 +39,7 @@ module load Python/3.12.3-GCCcore-13.3.0
 
 
 # Activate the same virtual environment used by your other scripts
-source /lustre1/scratch/376/vsc37618/venv_batch_sapphirerapids/bin/activate
+source ${VSC_SCRATCH}/venv_batch_sapphirerapids/bin/activate
 
 echo "Environment ready."
 
@@ -50,7 +50,7 @@ echo "--- Running Pipeline Sanity Check ---"
 echo "========================================================================"
 
 # Define the location of your scripts
-readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
+readonly SCRIPT_DIR="${VSC_SCRATCH}/src/"
 readonly PYTHON_SCRIPT="verify_pipeline_completeness.py"
 
 # Change to the script directory to ensure any relative paths are handled correctly

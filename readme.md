@@ -5,7 +5,7 @@
 This repository contains an end-to-end meteorological computer vision pipeline designed to process high-resolution all-sky fisheye camera video feeds, extract standardized daytime frames, evaluate cloud cover using Vision-Language Models (VLMs) served via `vLLM`, and persist the structured results in an embedded columnar analytical store (`DuckDB`).
 
 ### Domain & Origin
-* **Primary Sensor:** Upward-facing 12-Megapixel fisheye all-sky camera (native sensor resolution: $2944 \times 2944$ pixels), installed at an outdoor monitoring station (referenced in legacy paths as *Vliet*—typically associated with Belgian solar/meteorological research via KU Leuven / EnergyVille).
+* **Primary Sensor:** Upward-facing 12-Megapixel fisheye all-sky camera (native sensor resolution: $2944 \times 2944$ pixels), installed at an outdoor monitoring station (dataset name: *Vliet*).
 * **Source Data Characteristics:** Continuous 1-minute `.mp4` video recordings arranged hierarchically by capture date and hour: `YYYYMMDD/HH/MM.mp4`.
 * **Target Objective:** Quantify the **Cloudiness Index** as an integer score between $0$ (completely clear sky) and $100$ (complete overcast), accounting for the circular optical distortion of fisheye lenses where the horizon sits at the circumference and the zenith is at the optical center.
 * **Execution Targets:** Designed for dual environments:
@@ -255,12 +255,14 @@ CREATE TABLE IF NOT EXISTS cloudiness_results (
 
 ## 6. HPC Operations & Runbook (VSC / Slurm)
 
+> **Before submitting:** the `hpc_*.sh` job scripts use `${VSC_SCRATCH}` for all cluster paths and write Slurm logs to `slurm_logs/` relative to the directory you submit from. Replace `<your_credit_account>` in the `#SBATCH --account` line with your own credit account (or pass `sbatch -A <account>`).
+
 ### Step 1: Pre-Flight Integrity Check & Manifest Generation
 Before launching batch jobs, create the master file manifest from a login or compute node:
 
 ```bash
-# Set your scratch path
-export VSC_SCRATCH="/lustre1/scratch/376/vsc37618"
+# $VSC_SCRATCH is set automatically on VSC clusters; elsewhere, export it yourself
+# export VSC_SCRATCH=/path/to/your/scratch
 
 # Generate master list of videos
 python hpc_frame_extractor.py --generate-list
@@ -368,10 +370,6 @@ Reviewing this legacy code reveals several critical architectural quirks, bugs, 
   ```
   DuckDB places an exclusive file lock on write connections. Opening and closing connections inside 16 concurrent asynchronous tasks causes transaction collisions and `IO Error: Could not set lock on file`.
 * **Fix:** Maintain a dedicated single database connection thread or use a producer-consumer `asyncio.Queue` where one worker batches inserts into DuckDB.
-
-### ⚠️ Issue 4: Hardcoded Windows System Paths
-* Multiple files (`local_frame_extractor.py`, `local_hour_switch_finder.py`, `local_analyze_timeseries.py`) have hardcoded Windows paths (e.g., `C:\Universiteit\Burgie...` or `D:\Vliet12Mpix`).
-* **Fix:** Unify all paths under `pathlib.Path` driven by environment variables (`VSC_SCRATCH`, `DATA_ROOT`, `RESULTS_DIR`) with fallback defaults.
 
 ### ⚠️ Issue 5: OpenCV Multiprocessing Thread Deadlock Risk
 * In `hpc_frame_extractor.py`, `cv2.setNumThreads(0)` is correctly set inside `process_video_local()`. **Keep this.** If OpenCV's internal OpenMP/pthreads thread pool is initialized prior to Python's `multiprocessing.Pool()`, child processes will deadlock when calling `cv2.VideoCapture()`. Never remove `cv2.setNumThreads(0)`.

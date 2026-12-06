@@ -7,10 +7,10 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=16G
 #SBATCH --time=00:15:00
-#SBATCH --account=lp_electa_ds_energy
+#SBATCH --account=<your_credit_account>   # set to your own VSC credit account
 #SBATCH --array=0-0
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/data_completeness_analysis_/output/data_completeness_analysis_%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/data_completeness_analysis_/error/data_completeness_analysis_%A_%a.err
+#SBATCH --output=slurm_logs/data_completeness_analysis_/output/data_completeness_analysis_%A_%a.out
+#SBATCH --error=slurm_logs/data_completeness_analysis_/error/data_completeness_analysis_%A_%a.err
 # ==============================================================================
 
 # --- Environment Setup ---
@@ -21,16 +21,16 @@ module load Python/3.12.3-GCCcore-13.3.0
 
 echo "Python module loaded" 
 
-source /lustre1/scratch/376/vsc37618/venv_batch_sapphirerapids/bin/activate
+source ${VSC_SCRATCH}/venv_batch_sapphirerapids/bin/activate
 echo "Virtual environment activated."
 
 # --- Configuration ---
 
 
-INPUT_PATH="/lustre1/scratch/376/vsc37618/input_videos"
-OUTPUT_PATH="/lustre1/scratch/376/vsc37618/input_videos"
+INPUT_PATH="${VSC_SCRATCH}/input_videos"
+OUTPUT_PATH="${VSC_SCRATCH}/input_videos"
 
-readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
+readonly SCRIPT_DIR="${VSC_SCRATCH}/src/"
 readonly PYTHON_SCRIPT="hpc_data_completeness_analysis.py"
 
 # --- Execution ---

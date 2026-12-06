@@ -1,8 +1,9 @@
+import os
 import duckdb
 from pathlib import Path
 
 # --- Configuration ---
-PROJECT_ROOT = Path("/lustre1/scratch/376/vsc37618")
+PROJECT_ROOT = Path(os.environ.get("VSC_SCRATCH", "./scratch"))
 MODEL_NAME = "Qwen-Qwen2-VL-7B-Instruct" # Or the 72B safe name
 DB_PATH = PROJECT_ROOT / "results" / f"{MODEL_NAME}_cloudiness_results.duckdb"
 

@@ -1,3 +1,4 @@
+import os
 import duckdb
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -8,8 +9,8 @@ from pathlib import Path
 #                      --- Configuration ---
 # ==============================================================================
 
-# Define the base directory for your results on Windows.
-output_dir = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output\results\Benasd-Qwen2.5-VL-72B-Instruct-AWQ\20250724_1055")
+# Base directory of the inference results (override with the RESULTS_DIR environment variable).
+output_dir = Path(os.environ.get("RESULTS_DIR", "data/test_output/results/Benasd-Qwen2.5-VL-72B-Instruct-AWQ"))
 
 # The full, absolute path to your local DuckDB file.
 db_path_windows = output_dir / "Benasd-Qwen2.5-VL-72B-Instruct-AWQ_cloudiness_results.duckdb"

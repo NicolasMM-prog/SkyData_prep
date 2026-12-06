@@ -11,14 +11,14 @@
 #SBATCH --cpus-per-task=1                
 #SBATCH --mem=4G                          
 #SBATCH --time=00:20:00                   
-#SBATCH --account=lp_electa_ds_energy
+#SBATCH --account=<your_credit_account>   # set to your own VSC credit account
 
 #SBATCH --array=0-0                       # Single task for list generation
 
-# mkdir -p /lustre1/scratch/376/vsc37618/slurm_logs/videos_list_generator/
+# mkdir -p ${VSC_SCRATCH}/slurm_logs/videos_list_generator/
 
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/videos_list_generator/output/video_list_%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/videos_list_generator/error/video_list_%A_%a.err
+#SBATCH --output=slurm_logs/videos_list_generator/output/video_list_%A_%a.out
+#SBATCH --error=slurm_logs/videos_list_generator/error/video_list_%A_%a.err
 
 # --- Environment Setup ---
 echo "Setting up environment for list generation..."
@@ -27,11 +27,11 @@ module purge
 module load cluster/wice/batch_sapphirerapids
 module load Python/3.12.3-GCCcore-13.3.0
 
-source /lustre1/scratch/376/vsc37618/venv_batch_sapphirerapids/bin/activate
+source ${VSC_SCRATCH}/venv_batch_sapphirerapids/bin/activate
 echo "Environment ready."
 
 # --- Script Execution ---
-readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
+readonly SCRIPT_DIR="${VSC_SCRATCH}/src/"
 readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
 
 cd "$SCRIPT_DIR"

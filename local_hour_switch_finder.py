@@ -67,7 +67,7 @@ def find_dst_transition_dates(root_folder: str):
 # --- Main part of the script ---
 if __name__ == "__main__":
     
-    root_folder = r"D:\Vliet12Mpix" 
+    root_folder = os.environ.get("SKY_VIDEO_ROOT", "data/videos") 
 
     transitions = find_dst_transition_dates(root_folder)
 

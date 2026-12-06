@@ -12,15 +12,15 @@
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=00:20:00
-#SBATCH --account=lp_electa_ds_energy
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/output/aggregate_frames_%A.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/aggregate_frames/error/aggregate_frames_%A.err
+#SBATCH --account=<your_credit_account>   # set to your own VSC credit account
+#SBATCH --output=slurm_logs/aggregate_frames/output/aggregate_frames_%A.out
+#SBATCH --error=slurm_logs/aggregate_frames/error/aggregate_frames_%A.err
 
 # --- SAFETY FIRST: Exit immediately if a command fails ---
 set -e
 set -x
 # --- Configuration ---
-FINAL_BASE_DIR="/lustre1/scratch/376/vsc37618/output_frames_random"
+FINAL_BASE_DIR="${VSC_SCRATCH}/output_frames_random"
 TEMP_DIRS_PATTERN="${FINAL_BASE_DIR}/tmp_chunk_*"
 FINAL_OUTPUT_DIR="${FINAL_BASE_DIR}/images"
 

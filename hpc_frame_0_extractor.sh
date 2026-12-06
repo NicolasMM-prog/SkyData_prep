@@ -55,11 +55,11 @@
 #SBATCH --cpus-per-task=48
 #SBATCH --mem=200G
 #SBATCH --time=00:10:00
-#SBATCH --account=lp_electa_ds_energy
+#SBATCH --account=<your_credit_account>   # set to your own VSC credit account
 #SBATCH --array=0-14
 
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor/output/frame_0_extractor%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/frame_extractor/error/frame_0_extractor%A_%a.err
+#SBATCH --output=slurm_logs/frame_extractor/output/frame_0_extractor%A_%a.out
+#SBATCH --error=slurm_logs/frame_extractor/error/frame_0_extractor%A_%a.err
 
 
 # Array should be as long as TOTAL_CHUNKS,
@@ -75,10 +75,10 @@ module load Python/3.12.3-GCCcore-13.3.0
 
 echo "Python module loaded" 
 
-source /lustre1/scratch/376/vsc37618/venv_batch_sapphirerapids/bin/activate
+source ${VSC_SCRATCH}/venv_batch_sapphirerapids/bin/activate
 echo "Virtual environment activated."
 
-readonly SCRIPT_DIR="/lustre1/scratch/376/vsc37618/src/"
+readonly SCRIPT_DIR="${VSC_SCRATCH}/src/"
 readonly PYTHON_SCRIPT="hpc_frame_extractor.py"
 readonly TOTAL_CHUNKS=15 # SHOULD MATCH ARRAY SIZE
 

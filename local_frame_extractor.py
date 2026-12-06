@@ -25,8 +25,8 @@ from pathlib import Path
 from multiprocessing import Pool
 from collections import Counter
 
-ROOT_INPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\testdata")     
-ROOT_OUTPUT = Path(r"C:\Universiteit\Burgie 2024 - 2025\Work\LLM work\Data\test_output")       
+ROOT_INPUT = Path(os.environ.get("SKY_INPUT_DIR", "data/testdata"))     
+ROOT_OUTPUT = Path(os.environ.get("SKY_OUTPUT_DIR", "data/test_output"))       
 FRAME_SIZE = (2944, 2944)  # Original size is 2944x2944, but we resize to 896x896              
 VALID_VIDEO_EXTENSIONS = (".mp4",)  # Note the comma for a single-element tuple
 NUM_WORKERS = max(1, 7)

@@ -8,7 +8,7 @@
 #SBATCH --clusters=wice
 #SBATCH --job-name=vllm_server_inference
 #SBATCH --partition=gpu_h100        
-#SBATCH --account=lp_electa_ds_energy           
+#SBATCH --account=<your_credit_account>   # set to your own VSC credit account
 
 # --- Primary Scaling Parameter: Number of Workers ---
 #SBATCH --array=0-0
@@ -24,8 +24,8 @@
 #SBATCH --time=01:00:00
 
 
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_/vllm_server_%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/vllm_server_/vllm_server_%A_%a.err
+#SBATCH --output=slurm_logs/vllm_server_/vllm_server_%A_%a.out
+#SBATCH --error=slurm_logs/vllm_server_/vllm_server_%A_%a.err
 
 
 
@@ -50,10 +50,10 @@ readonly TENSOR_PARALLEL_SIZE=1
 readonly NUM_IMAGES=628 # Number of images to process per worker - for TESTING 
 readonly VENV_NAME="venv_gpu_h100"
 
-readonly PROJECT_DIR="/lustre1/scratch/376/vsc37618"
+readonly PROJECT_DIR="${VSC_SCRATCH}"
 readonly SRC_DIR="src"
 readonly PYTHON_SCRIPT="hpc_run_inference.py"
-readonly DB_ROOT_PATH="/lustre1/scratch/376/vsc37618/output_frames"
+readonly DB_ROOT_PATH="${VSC_SCRATCH}/output_frames"
 readonly VLLM_HOST="localhost"  # For the co-located model, this is always localhost
 readonly MODEL_NAME=$(echo "${MODEL_API_NAME}" | sed 's/\//-/g')
 readonly VLLM_PORT=8000

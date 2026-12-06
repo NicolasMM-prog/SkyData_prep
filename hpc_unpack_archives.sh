@@ -10,7 +10,7 @@
 #
 # HOW TO USE:
 # 1. Run the "CHECK" command below to see how many .tar files you have.
-#    `ls -1 /scratch/376/vsc37618/input_archives/*.tar | wc -l`
+#    `ls -1 ${VSC_SCRATCH}/input_archives/*.tar | wc -l`
 #
 # 2. Edit the --array line below. If the command in step 1 returned "25",
 #    you would set --array=0-24.
@@ -30,10 +30,10 @@
 #SBATCH --cpus-per-task=1  
 #SBATCH --mem=20G             # 20GB of memory should be plenty
 #SBATCH --time=00:30:00      
-#SBATCH --account=lp_electa_ds_energy
+#SBATCH --account=<your_credit_account>   # set to your own VSC credit account
 
-#SBATCH --output=/lustre1/scratch/376/vsc37618/slurm_logs/output/unpack_archives_%A_%a.out
-#SBATCH --error=/lustre1/scratch/376/vsc37618/slurm_logs/error/unpack_archives_%A_%a.err
+#SBATCH --output=slurm_logs/output/unpack_archives_%A_%a.out
+#SBATCH --error=slurm_logs/error/unpack_archives_%A_%a.err
 
 #SBATCH --array=0-209  # <-- EDIT THIS LINE
 
@@ -43,8 +43,8 @@
 # Define the source and destination directories.
 # Using readonly makes them constants to prevent accidental changes.
 
-readonly SOURCE_DIR="/lustre1/scratch/376/vsc37618/input_archives"
-readonly DEST_DIR="/lustre1/scratch/376/vsc37618/input_videos"
+readonly SOURCE_DIR="${VSC_SCRATCH}/input_archives"
+readonly DEST_DIR="${VSC_SCRATCH}/input_videos"
 
 
 # ==============================================================================
